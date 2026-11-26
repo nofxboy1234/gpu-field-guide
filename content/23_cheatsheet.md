@@ -255,6 +255,23 @@ sg_begin_pass(&(sg_pass){ .action = {...},
 - Add a GPU timer and a frame capture to example 14. Optimize something until the number moves.
 - Read the RTR chapters that were compressed here: 14 (volumetrics), 17 (curves), 21 (VR), 22 (intersections). The guide gave you the vocabulary; the book gives you the depth.
 
+## Deliberately out of scope
+
+This guide distills the core frame: geometry, shading, shadows, image effects, performance, and the sokol API. The following RTR chapters were compressed or left out on purpose, because they are specializations rather than core loop:
+
+| RTR chapter | Topic | Where to go next |
+|---|---|---|
+| 13 | Beyond polygons: sprites, skyboxes, particles, voxels | RTR ch. 13; the skybox in example 09 |
+| 14 | Volumetrics, translucency, hair | RTR ch. 14 |
+| 15 | Non-photorealistic rendering and text | RTR ch. 15 |
+| 16 | Polygonal techniques, simplification, compression | RTR ch. 16; chapter 18 here |
+| 17 | Curves and curved surfaces | RTR ch. 17 |
+| 21 | Virtual and augmented reality | RTR ch. 21 |
+| 22 | Intersection tests | RTR ch. 22 |
+| 24 | The future | RTR ch. 24 |
+
+They matter when your project needs them. None of them changes the funnel model or the sokol object model.
+
 ## If you remember one thing
 
 The pipeline is a funnel, the frame is a sequence of passes, and every appearance is a BRDF plus a light integral approximated until it fits the budget. Everything else is bookkeeping.

@@ -85,7 +85,7 @@ sg_image env = sg_make_image(&(sg_image_desc){
     .type = SG_IMAGETYPE_CUBE,
     .width = 512, .height = 512,
     .num_slices = 6,
-    .num_mipmaps = 1,
+    .num_mipmaps = 8,              // 1 for a plain skybox, more for a prefiltered probe
     .pixel_format = SG_PIXELFORMAT_RGBA16F,
     .data = SG_RANGE(face_data),   // tightly packed, faces in +X -X +Y -Y +Z -Z order
 });
@@ -94,10 +94,10 @@ sg_image env = sg_make_image(&(sg_image_desc){
 Face order is fixed: +X, -X, +Y, -Y, +Z, -Z. A prefilter target sets `.num_mipmaps` to the roughness levels, enables color-attachment usage, and passes no data, because you render each face and mip. Sampling needs a mip-spanning view plus a sampler that owns wrapping and filtering. Rendering into a face needs a different view, with one `mip_level` and `slice`, as a color attachment.
 
 ::: sokol Cubemaps are one image
-Faces are slices, not separate images, but a sampling view covers all six: `.texture = { .image = env, .mip_levels = {0, 6}, .slices = {0, 1} }`. Slice count stays one: the cube is not an array. An attachment view instead picks a face with `.color_attachment = { .image = env, .mip_level = m, .slice = face }`, so prefiltering is six passes per mip level.
+Faces are slices, not separate images, but a sampling view covers all six: `.texture = { .image = env, .mip_levels = {0, env_mips}, .slices = {0, 1} }`. Slice count stays one: the cube is not an array. An attachment view instead picks a face with `.color_attachment = { .image = env, .mip_level = m, .slice = face }`, so prefiltering is six passes per mip level.
 :::
 
-Example 09 uses a cubemap for the skybox and strips translation from the view matrix so the environment stays at infinity. Example 15 uses two probes, one irradiance and one prefiltered, and combines them with the split-sum result. Neither needs a special texture type in the shader beyond a cube sampler.
+Example 09 uses a cubemap for the skybox and strips translation from the view matrix so the environment stays at infinity. It also reflects that map on a sphere, which is the cheapest form of IBL: one cube sample, no convolution. A full split-sum implementation adds the prefiltered mip chain and the BRDF LUT described above.
 
 ## If you remember one thing
 

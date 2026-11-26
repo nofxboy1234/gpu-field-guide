@@ -1,65 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="title desc">
-  <title id="title">The real-time rendering pipeline as a funnel</title>
-  <desc id="desc">CPU application submits draw commands; the GPU runs vertex shading, rasterization, fragment shading, and the merge stage, producing pixels for the display.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="dtitle ddesc">
+  <title id="dtitle">The real-time rendering pipeline as a funnel</title>
+  <desc id="ddesc">CPU application submits draw commands; the GPU runs vertex shading, rasterization, fragment shading, and the merge stage, producing pixels for the display.</desc>
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#7b8494"/>
+    <marker id="darrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
     </marker>
-    <linearGradient id="cpu" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ece4d5"/><stop offset="1" stop-color="#ded3c0"/>
-    </linearGradient>
-    <linearGradient id="gpu" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e1eae6"/><stop offset="1" stop-color="#ccdcd6"/>
-    </linearGradient>
   </defs>
 
-  <text x="16" y="26" font-family="Georgia, serif" font-size="18" fill="#1d2430" font-weight="bold">One frame, as a funnel</text>
-  <text x="16" y="46" font-family="system-ui, sans-serif" font-size="12" fill="#6b7280">Millions of vertices in. Millions of fragments tested. A few million pixels out.</text>
+  <text x="16" y="26" font-family="Georgia, serif" font-size="18" class="strong">One frame, as a funnel</text>
+  <text x="16" y="46" font-size="12" class="muted">Millions of vertices in. Millions of fragments tested. A few million pixels out.</text>
 
-  <g font-family="system-ui, sans-serif">
-    <rect x="16" y="66" width="96" height="84" rx="7" fill="url(#cpu)" stroke="#c9bda9"/>
-    <text x="64" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Application</text>
-    <text x="64" y="111" text-anchor="middle" font-size="11" fill="#5b6472">CPU</text>
-    <text x="64" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">cull · sort</text>
+  <g>
+    <rect x="16" y="66" width="96" height="84" rx="7" class="box cpu"/>
+    <text x="64" y="92" text-anchor="middle" font-size="13" class="strong">Application</text>
+    <text x="64" y="111" text-anchor="middle" font-size="11" class="muted">CPU</text>
+    <text x="64" y="129" text-anchor="middle" font-size="10.5" class="muted">cull · sort</text>
 
-    <rect x="128" y="66" width="100" height="84" rx="7" fill="url(#gpu)" stroke="#b8c8c1"/>
-    <text x="178" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Vertex</text>
-    <text x="178" y="111" text-anchor="middle" font-size="10.5" fill="#5b6472">per vertex</text>
-    <text x="178" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">1.5M verts</text>
+    <rect x="128" y="66" width="100" height="84" rx="7" class="box gpu"/>
+    <text x="178" y="92" text-anchor="middle" font-size="13" class="strong">Vertex</text>
+    <text x="178" y="111" text-anchor="middle" font-size="10.5" class="muted">per vertex</text>
+    <text x="178" y="129" text-anchor="middle" font-size="10.5" class="muted">1.5M verts</text>
 
-    <rect x="244" y="66" width="96" height="84" rx="7" fill="url(#gpu)" stroke="#b8c8c1"/>
-    <text x="292" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Raster</text>
-    <text x="292" y="111" text-anchor="middle" font-size="10.5" fill="#5b6472">triangles</text>
-    <text x="292" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">coverage</text>
+    <rect x="244" y="66" width="96" height="84" rx="7" class="box gpu"/>
+    <text x="292" y="92" text-anchor="middle" font-size="13" class="strong">Raster</text>
+    <text x="292" y="111" text-anchor="middle" font-size="10.5" class="muted">triangles</text>
+    <text x="292" y="129" text-anchor="middle" font-size="10.5" class="muted">coverage</text>
 
-    <rect x="356" y="66" width="112" height="84" rx="7" fill="url(#gpu)" stroke="#b8c8c1"/>
-    <text x="412" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Fragment</text>
-    <text x="412" y="111" text-anchor="middle" font-size="10.5" fill="#5b6472">per sample</text>
-    <text x="412" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">12M samples</text>
+    <rect x="356" y="66" width="112" height="84" rx="7" class="box gpu"/>
+    <text x="412" y="92" text-anchor="middle" font-size="13" class="strong">Fragment</text>
+    <text x="412" y="111" text-anchor="middle" font-size="10.5" class="muted">per sample</text>
+    <text x="412" y="129" text-anchor="middle" font-size="10.5" class="muted">12M samples</text>
 
-    <rect x="484" y="66" width="112" height="84" rx="7" fill="url(#gpu)" stroke="#b8c8c1"/>
-    <text x="540" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Merge</text>
-    <text x="540" y="111" text-anchor="middle" font-size="10.5" fill="#5b6472">depth · blend</text>
-    <text x="540" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">8.3M pixels</text>
+    <rect x="484" y="66" width="112" height="84" rx="7" class="box gpu"/>
+    <text x="540" y="92" text-anchor="middle" font-size="13" class="strong">Merge</text>
+    <text x="540" y="111" text-anchor="middle" font-size="10.5" class="muted">depth · blend</text>
+    <text x="540" y="129" text-anchor="middle" font-size="10.5" class="muted">8.3M pixels</text>
 
-    <rect x="612" y="66" width="96" height="84" rx="7" fill="#f4ecdf" stroke="#cdbfa8"/>
-    <text x="660" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2430">Display</text>
-    <text x="660" y="111" text-anchor="middle" font-size="10.5" fill="#5b6472">swapchain</text>
-    <text x="660" y="129" text-anchor="middle" font-size="10.5" fill="#6b7280">present</text>
+    <rect x="612" y="66" width="96" height="84" rx="7" class="box display"/>
+    <text x="660" y="92" text-anchor="middle" font-size="13" class="strong">Display</text>
+    <text x="660" y="111" text-anchor="middle" font-size="10.5" class="muted">swapchain</text>
+    <text x="660" y="129" text-anchor="middle" font-size="10.5" class="muted">present</text>
   </g>
 
-  <g stroke="#7b8494" stroke-width="1.6">
-    <line x1="112" y1="108" x2="124" y2="108" marker-end="url(#arrow)"/>
-    <line x1="228" y1="108" x2="240" y2="108" marker-end="url(#arrow)"/>
-    <line x1="340" y1="108" x2="352" y2="108" marker-end="url(#arrow)"/>
-    <line x1="468" y1="108" x2="480" y2="108" marker-end="url(#arrow)"/>
-    <line x1="596" y1="108" x2="608" y2="108" marker-end="url(#arrow)"/>
+  <g>
+    <line x1="112" y1="108" x2="124" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="228" y1="108" x2="240" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="340" y1="108" x2="352" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="468" y1="108" x2="480" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="596" y1="108" x2="608" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
   </g>
 
-  <g font-family="system-ui, sans-serif" font-size="11" fill="#5b6472">
-    <text x="16" y="186" font-weight="700" fill="#1d2430">Where the time goes</text>
-    <text x="16" y="206">Vertex work scales with geometry. Raster work scales with triangles and screen area.</text>
-    <text x="16" y="224">Fragment work scales with covered samples and shader cost. Merge work is bandwidth.</text>
-    <text x="16" y="250" fill="#8a8f98">The funnel narrows from vertices to triangles, then widens to fragments, then narrows again at the depth test.</text>
+  <g font-size="11">
+    <text x="16" y="186" class="strong">Where the time goes</text>
+    <text x="16" y="206" class="muted">Vertex work scales with geometry. Raster work scales with triangles and screen area.</text>
+    <text x="16" y="224" class="muted">Fragment work scales with covered samples and shader cost. Merge work is bandwidth.</text>
+    <text x="16" y="250" class="muted">The funnel narrows from vertices to triangles, then widens to fragments, then narrows again at the depth test.</text>
   </g>
 </svg>

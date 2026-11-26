@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Start Here &middot; The Rendering Field Guide</title>
 <meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23282a36'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23bd93f9' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 <script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
@@ -67,7 +67,65 @@
 <p>The goal is less total reading than the three sources separately, not more. Every chapter states the idea, shows the canonical implementation, then shows how the same thing is expressed in sokol, including where sokol deliberately differs from OpenGL.</p>
 <h2 id="the-mental-model-a-frame-is-a-funnel">The mental model: a frame is a funnel<a class="anchor" href="#the-mental-model-a-frame-is-a-funnel" aria-hidden="true">#</a></h2>
 <p>Everything in this guide hangs off one picture.</p>
-<p><img src="assets/pipeline.svg" alt="The real-time rendering pipeline as a funnel: CPU submission, vertices, triangles, fragments, merge, display" loading="lazy"></p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="dtitle ddesc">
+  <title id="dtitle">The real-time rendering pipeline as a funnel</title>
+  <desc id="ddesc">CPU application submits draw commands; the GPU runs vertex shading, rasterization, fragment shading, and the merge stage, producing pixels for the display.</desc>
+  <defs>
+    <marker id="darrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <text x="16" y="26" font-family="Georgia, serif" font-size="18" class="strong">One frame, as a funnel</text>
+  <text x="16" y="46" font-size="12" class="muted">Millions of vertices in. Millions of fragments tested. A few million pixels out.</text>
+
+  <g>
+    <rect x="16" y="66" width="96" height="84" rx="7" class="box cpu"/>
+    <text x="64" y="92" text-anchor="middle" font-size="13" class="strong">Application</text>
+    <text x="64" y="111" text-anchor="middle" font-size="11" class="muted">CPU</text>
+    <text x="64" y="129" text-anchor="middle" font-size="10.5" class="muted">cull · sort</text>
+
+    <rect x="128" y="66" width="100" height="84" rx="7" class="box gpu"/>
+    <text x="178" y="92" text-anchor="middle" font-size="13" class="strong">Vertex</text>
+    <text x="178" y="111" text-anchor="middle" font-size="10.5" class="muted">per vertex</text>
+    <text x="178" y="129" text-anchor="middle" font-size="10.5" class="muted">1.5M verts</text>
+
+    <rect x="244" y="66" width="96" height="84" rx="7" class="box gpu"/>
+    <text x="292" y="92" text-anchor="middle" font-size="13" class="strong">Raster</text>
+    <text x="292" y="111" text-anchor="middle" font-size="10.5" class="muted">triangles</text>
+    <text x="292" y="129" text-anchor="middle" font-size="10.5" class="muted">coverage</text>
+
+    <rect x="356" y="66" width="112" height="84" rx="7" class="box gpu"/>
+    <text x="412" y="92" text-anchor="middle" font-size="13" class="strong">Fragment</text>
+    <text x="412" y="111" text-anchor="middle" font-size="10.5" class="muted">per sample</text>
+    <text x="412" y="129" text-anchor="middle" font-size="10.5" class="muted">12M samples</text>
+
+    <rect x="484" y="66" width="112" height="84" rx="7" class="box gpu"/>
+    <text x="540" y="92" text-anchor="middle" font-size="13" class="strong">Merge</text>
+    <text x="540" y="111" text-anchor="middle" font-size="10.5" class="muted">depth · blend</text>
+    <text x="540" y="129" text-anchor="middle" font-size="10.5" class="muted">8.3M pixels</text>
+
+    <rect x="612" y="66" width="96" height="84" rx="7" class="box display"/>
+    <text x="660" y="92" text-anchor="middle" font-size="13" class="strong">Display</text>
+    <text x="660" y="111" text-anchor="middle" font-size="10.5" class="muted">swapchain</text>
+    <text x="660" y="129" text-anchor="middle" font-size="10.5" class="muted">present</text>
+  </g>
+
+  <g>
+    <line x1="112" y1="108" x2="124" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="228" y1="108" x2="240" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="340" y1="108" x2="352" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="468" y1="108" x2="480" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+    <line x1="596" y1="108" x2="608" y2="108" class="arrow-line" marker-end="url(#darrow)"/>
+  </g>
+
+  <g font-size="11">
+    <text x="16" y="186" class="strong">Where the time goes</text>
+    <text x="16" y="206" class="muted">Vertex work scales with geometry. Raster work scales with triangles and screen area.</text>
+    <text x="16" y="224" class="muted">Fragment work scales with covered samples and shader cost. Merge work is bandwidth.</text>
+    <text x="16" y="250" class="muted">The funnel narrows from vertices to triangles, then widens to fragments, then narrows again at the depth test.</text>
+  </g>
+</svg></figure>
 <p>Data shrinks and then explodes. A scene submits millions of vertices, they become hundreds of thousands of triangles, those cover millions of pixels, and the merge stage throws most of them away. Each stage has a different cost driver, which is why "make it faster" has no single answer.</p>
 <p>If you remember the funnel, the rest of the guide is filling in the boxes: what each stage can and cannot do, how to feed it, and how to stop feeding it things it does not need.</p>
 <h2 id="the-three-sources-and-what-each-is-good-for">The three sources, and what each is good for<a class="anchor" href="#the-three-sources-and-what-each-is-good-for" aria-hidden="true">#</a></h2>

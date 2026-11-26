@@ -20,7 +20,7 @@ The goal is less total reading than the three sources separately, not more. Ever
 
 Everything in this guide hangs off one picture.
 
-![The real-time rendering pipeline as a funnel: CPU submission, vertices, triangles, fragments, merge, display](assets/pipeline.svg)
+{{diagram}}
 
 Data shrinks and then explodes. A scene submits millions of vertices, they become hundreds of thousands of triangles, those cover millions of pixels, and the merge stage throws most of them away. Each stage has a different cost driver, which is why "make it faster" has no single answer.
 

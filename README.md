@@ -6,7 +6,7 @@ A single, distilled resource that combines three sources:
 - **[LearnOpenGL](https://learnopengl.com/)** — the canonical OpenGL 3.3 recipes.
 - **[sokol](https://github.com/floooh/sokol)** — the implementation: single-file C headers, plus `sokol-shdc`.
 
-The output is a 24-page static HTML book with 16 compiled C examples. It is meant to be
+The output is a 24-page static HTML book with 16 compiled C examples. The site ships with a Dracula dark theme and its Alucard light counterpart. It is meant to be
 *less* reading than the three sources separately, not a replacement for the depth in RTR.
 
 ## Build

@@ -1033,6 +1033,8 @@ def main():
     (SITE / "assets").mkdir(parents=True)
     (SITE / "assets" / "style.css").write_text(CSS)
     (SITE / "assets" / "app.js").write_text(JS)
+    # GitHub Pages serves the site as-is; skip Jekyll processing.
+    (SITE / ".nojekyll").touch()
 
     if do_compile:
         print("Compiling examples...")

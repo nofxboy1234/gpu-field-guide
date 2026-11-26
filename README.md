@@ -9,6 +9,8 @@ A single, distilled resource that combines three sources:
 The output is a 24-page static HTML book with 16 compiled C examples. The site ships with a Dracula dark theme and its Alucard light counterpart. It is meant to be
 *less* reading than the three sources separately, not a replacement for the depth in RTR.
 
+The published guide is at **<https://nofxboy1234.github.io/gpu-field-guide/>**.
+
 ## Build
 
 Requirements: Python 3, GCC, X11/GL development headers, and the Linux `sokol-shdc`
@@ -28,6 +30,20 @@ python3 build.py --serve      # build, then serve http://localhost:8000
 
 A C or shader compile failure aborts the build. There are 16 examples; all are expected
 to build on Linux with `-lX11 -lGL -lXcursor -lXi -lm -ldl -lpthread`.
+
+## Deploy to GitHub Pages
+
+`.github/workflows/pages.yml` builds `site/` and deploys it to GitHub Pages on every push
+to `main`. The workflow runs `build.py --no-compile`, so the Pages job needs Python only;
+the example binaries are not part of the site.
+
+One-time setup: open **Settings → Pages → Build and deployment**, and set **Source** to
+**GitHub Actions**. After that, push to `main` or run **Deploy the guide** from the
+Actions tab. All links in the site are relative, so it works from the project subpath.
+
+The generated `site/` directory is committed too, so the guide can be served locally
+without CI (`python3 build.py --serve`). `build.py` writes `site/.nojekyll` so Pages does
+not run the output through Jekyll.
 
 ## Layout
 

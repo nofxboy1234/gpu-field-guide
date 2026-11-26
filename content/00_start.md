@@ -70,11 +70,13 @@ Twenty-three chapters, grouped into five parts.
 
 ## How to read it
 
-**Pass 1, the model (about two hours).** Read 01, 03, 04, 20. You will be able to describe a frame and read any renderer's main loop.
+**Pass 1, the model (about three hours).** Read 01, 02, 03, 04, 20. You will be able to describe a frame, say which stage is the bottleneck, and read any renderer's main loop.
 
-**Pass 2, the look (about four hours).** Read 05 through 10 in order, running the matching example after each chapter. Change one number per example: roughness, bias, filter mode, light position. The code is small enough to break safely.
+**Pass 2, the look (about four hours).** Read 05 through 11 in order, running the matching example after each chapter. Change one number per example: roughness, bias, filter mode, light position. The code is small enough to break safely.
 
 **Pass 3, the frame (reference).** Read 12 through 19 when a specific problem shows up: banding, shadow acne, too many draw calls, a frame that is GPU-bound. Chapter 23 is the index you keep open.
+
+**Pass 4, the port (when you move code).** Read 21 for the OpenGL-to-sokol translation of each pattern, and 22 for the sixteen compiled programs. Neither needs to be read end to end: open the one you are porting alongside its chapter.
 
 If you only have an hour: 01, 04, 20, then 23.
 

@@ -10,7 +10,7 @@
 #include "shader.glsl.h"
 
 static sg_pipeline opaque_pip, glass_pip, cutout_pip;
-static rg_mesh cube, plane, ground, quad;
+static rg_mesh cube, ground, quad;
 static rg_camera cam;
 static rg_texture glass_tex, leaf_tex;
 static vs_params_t vs_params;

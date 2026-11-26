@@ -15,7 +15,6 @@ static rg_camera cam;
 static sg_image env_img;
 static sg_view env_view;
 static sg_sampler env_smp;
-static sg_sampler cmp_smp;
 static sky_params_t sky_params;
 static obj_vs_params_t obj_vs_params;
 static obj_fs_params_t obj_fs_params;

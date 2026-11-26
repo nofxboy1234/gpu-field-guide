@@ -1,0 +1,28 @@
+# House style for the C examples and common headers. The code is deliberately
+# compact (aligned tables, multiple short statements per line); these options
+# keep that feel while still normalising spacing and wrapping.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 140
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: true
+Cpp11BracedListStyle: false
+IndentCaseLabels: false
+# The include order is meaningful: sokol headers first, then project headers,
+# then the generated shader header.
+SortIncludes: Never
+AlignConsecutiveAssignments: None
+AlignConsecutiveMacros: None
+AlignConsecutiveDeclarations: None
+SpaceBeforeParens: ControlStatements
+BinPackArguments: true
+BinPackParameters: true
+ReflowComments: false
+MaxEmptyLinesToKeep: 1

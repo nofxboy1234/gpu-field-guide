@@ -2,3 +2,5 @@ build/
 .cache/
 examples/*/shader.glsl.h
 *.o
+__pycache__/
+*.py[co]

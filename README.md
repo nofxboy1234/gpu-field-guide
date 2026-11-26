@@ -31,6 +31,29 @@ python3 build.py --serve      # build, then serve http://localhost:8000
 A C or shader compile failure aborts the build. There are 16 examples; all are expected
 to build on Linux with `-lX11 -lGL -lXcursor -lXi -lm -ldl -lpthread`.
 
+## Editor setup
+
+The tree ships with project-local tooling, so Neovim's LSP, linter, and formatter work
+without a `compile_commands.json`:
+
+- `.clangd` gives clangd the same flags as `build.py` (C11, the `vendor/sokol/` and
+  `common/` include paths, `-Wall -Wextra`) and enables a small clang-tidy set. Go to
+  definition, hover, diagnostics, and code actions work in `examples/*/main.c` and
+  `common/*.h`.
+- `.clang-format` is the house style: 4-space indent, attached braces, left-aligned
+  pointers, 140 columns, includes left in their meaningful order. `<leader>f` formats
+  the current C buffer.
+- `.clang-format-ignore` keeps `vendor/sokol/` and generated `shader.glsl.h` files
+  untouched.
+- `pyproject.toml` configures Ruff (format and lint) and Pyright for `build.py` and
+  `scripts/*.py`, so the Python tooling has a project root and consistent rules.
+
+The `.glsl` files are sokol-shdc multi-stage shaders (`@vs`/`@fs` blocks), which
+`glsl_analyzer` cannot parse, so they are deliberately not wired to an LSP.
+
+If you change `CFLAGS` in `build.py`, change the matching `CompileFlags` in `.clangd`
+too; clangd cannot read the Python build script.
+
 ## Deploy to GitHub Pages
 
 `.github/workflows/pages.yml` builds `site/` and deploys it to GitHub Pages on every push

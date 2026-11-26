@@ -31,9 +31,17 @@ VENDOR = ROOT / "vendor" / "sokol"
 SHDC = ROOT / "tools" / "sokol-shdc"
 
 CC = os.environ.get("CC", "gcc")
+# Keep these flags in sync with CompileFlags in .clangd (clangd does not read
+# this script, and there is no compile_commands.json).
 CFLAGS = [
-    "-std=c11", "-D_POSIX_C_SOURCE=200809L", "-O2", "-Wall", "-Wextra",
-    "-Wno-unused-parameter", f"-I{VENDOR}", f"-I{ROOT / 'common'}",
+    "-std=c11",
+    "-D_POSIX_C_SOURCE=200809L",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Wno-unused-parameter",
+    f"-I{VENDOR}",
+    f"-I{ROOT / 'common'}",
 ]
 LIBS = ["-lX11", "-lGL", "-lXcursor", "-lXi", "-lm", "-ldl", "-lpthread"]
 
@@ -58,7 +66,8 @@ EXAMPLE_INFO = {
     "16_blending": ("Blending and Transparency", "Sorted alpha blend, alpha-tested cutouts."),
 }
 
-KEYWORDS = set("""
+KEYWORDS = set(
+    """
 auto break case char const continue default do double else enum extern float for goto if
 inline int long register restrict return short signed sizeof static struct switch typedef
 union unsigned void volatile while bool true false
@@ -66,13 +75,16 @@ vec2 vec3 vec4 ivec2 ivec3 ivec4 mat2 mat3 mat4 sampler2D samplerCube sampler2DS
 uniform in out inout layout location binding std140 flat smooth discard gl_Position
 gl_VertexIndex gl_FragCoord precision highp mediump lowp texture textureCube
 #define #include
-""".split())
+""".split()
+)
 
-TYPE_WORDS = set("""
+TYPE_WORDS = set(
+    """
 m4 v3 v4 rg_mesh rg_texture sg_buffer sg_image sg_view sg_sampler sg_shader sg_pipeline
 sg_bindings sg_range sg_pass sg_desc sapp_desc sapp_event uint32_t uint16_t uint8_t
 size_t float int void bool char
-""".split())
+""".split()
+)
 
 
 # ----------------------------------------------------------------------------- text
@@ -92,10 +104,8 @@ def inline(text: str) -> str:
 
     s = re.sub(r"`([^`]+)`", stash, text)
     s = esc(s)
-    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)",
-               r'<img src="\2" alt="\1" loading="lazy">', s)
-    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
-               r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
+    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img src="\2" alt="\1" loading="lazy">', s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])", r"<em>\1</em>", s)
@@ -198,7 +208,7 @@ def parse_front_matter(text: str):
         end = text.find("\n---", 4)
         if end >= 0:
             block = text[4:end]
-            body = text[end + 4:].lstrip("\n")
+            body = text[end + 4 :].lstrip("\n")
             for line in block.splitlines():
                 if ":" in line:
                     k, v = line.split(":", 1)
@@ -275,7 +285,7 @@ def render_blocks(lines, page_ctx):
             out.append(
                 f'<aside class="callout callout-{esc(kind)}">'
                 f'<div class="callout-label">{esc(kind.upper())}'
-                + (f'<span>{inline(title)}</span>' if title else "")
+                + (f"<span>{inline(title)}</span>" if title else "")
                 + f'</div><div class="callout-body">{inner}</div></aside>'
             )
             continue
@@ -294,7 +304,9 @@ def render_blocks(lines, page_ctx):
             page_ctx["ids"].add(hid)
             if level == 2:
                 headings.append((text, hid))
-            out.append(f'<h{level} id="{hid}">{inline(text)}<a class="anchor" href="#{hid}" aria-hidden="true">#</a></h{level}>')
+            out.append(
+                f'<h{level} id="{hid}">{inline(text)}<a class="anchor" href="#{hid}" aria-hidden="true">#</a></h{level}>'
+            )
             i += 1
             continue
 
@@ -344,7 +356,7 @@ def render_blocks(lines, page_ctx):
 
         if stripped.startswith("{{figure:"):
             flush_paragraph(para)
-            inner = stripped[len("{{figure:"):]
+            inner = stripped[len("{{figure:") :]
             if inner.endswith("}}"):
                 inner = inner[:-2]
             parts = inner.split("|")
@@ -399,7 +411,7 @@ def render_example(name: str) -> str:
     )
     panes = "".join(
         f'<pre class="code example-code" id="ex-{esc(name)}-{k}" data-lang="{lang}"'
-        f'{" hidden" if k else ""}><code>{highlight(code, lang)}</code></pre>'
+        f"{' hidden' if k else ''}><code>{highlight(code, lang)}</code></pre>"
         for k, (fn, lang, code) in enumerate(files)
     )
     num = name.split("_", 1)[0]
@@ -413,7 +425,7 @@ def render_example(name: str) -> str:
         f'<p class="example-foot">Files: '
         f'<a href="examples/{esc(name)}/main.c">main.c</a> &middot; '
         f'<a href="examples/{esc(name)}/shader.glsl">shader.glsl</a> &middot; '
-        f'built by <code>python3 build.py</code>.</p></details>'
+        f"built by <code>python3 build.py</code>.</p></details>"
     )
 
 
@@ -424,7 +436,11 @@ def render_figure(path: str, caption: str, credit: str) -> str:
     alt = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", caption)
     alt = re.sub(r"[`*_]", "", alt)
     cred = f'<span class="fig-credit">{inline(credit)}</span>' if credit else ""
-    cap = f'<figcaption><span class="fig-caption">{inline(caption)}</span>{cred}</figcaption>' if caption or credit else ""
+    cap = (
+        f'<figcaption><span class="fig-caption">{inline(caption)}</span>{cred}</figcaption>'
+        if caption or credit
+        else ""
+    )
     if path.endswith(".svg"):
         svg_file = ASSETS / path
         if not svg_file.exists():
@@ -437,7 +453,7 @@ def render_figure(path: str, caption: str, credit: str) -> str:
     return (
         f'<figure class="plate"><div class="plate-frame">'
         f'<img src="assets/{esc(path)}" alt="{esc(alt)}" loading="lazy" decoding="async">'
-        f'</div>{cap}</figure>'
+        f"</div>{cap}</figure>"
     )
 
 
@@ -834,8 +850,7 @@ SEARCH_HTML = """
 """
 
 
-def page_shell(title, body, nav_html, *, active=None, toc_html="", part="", crumb="",
-               prevnext="", hero=False):
+def page_shell(title, body, nav_html, *, active=None, toc_html="", part="", crumb="", prevnext="", hero=False):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -868,7 +883,7 @@ def page_shell(title, body, nav_html, *, active=None, toc_html="", part="", crum
       {prevnext}
       <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
     </article>
-    {('<nav class="toc"><div class="toc-title">On this page</div>' + toc_html + '</nav>') if toc_html else ''}
+    {('<nav class="toc"><div class="toc-title">On this page</div>' + toc_html + "</nav>") if toc_html else ""}
   </div>
 </div>
 </div>
@@ -895,7 +910,7 @@ def build_nav(pages, current_slug):
             href = p["url"]
             out.append(
                 f'<a class="{cls}" href="{href}"><span class="num">{p["order"]:02d}</span>'
-                f'<span>{esc(p["title"])}</span></a>'
+                f"<span>{esc(p['title'])}</span></a>"
             )
         out.append("</nav>")
     return "\n".join(out)
@@ -908,9 +923,7 @@ def render_pages(pages):
         content_html = render_blocks(p["body"].splitlines(), ctx)
         p["headings"] = ctx["headings"]
 
-        toc_html = "".join(
-            f'<a href="#{hid}">{inline(text)}</a>' for text, hid in ctx["headings"]
-        )
+        toc_html = "".join(f'<a href="#{hid}">{inline(text)}</a>' for text, hid in ctx["headings"])
         prevnext = ['<div class="prevnext">']
         if idx > 0:
             q = pages[idx - 1]
@@ -922,53 +935,46 @@ def render_pages(pages):
         prevnext_html = "".join(prevnext)
 
         if p["order"] == 0:
-            # Landing page gets the hero and the card grid.
-            cards = "".join(
-                f'<a class="card" href="{q["url"]}"><div class="part">{esc(q["part"])}</div>'
-                f'<b>{esc(q["title"])}</b><span>{esc(q["summary"])}</span></a>'
-                for q in pages[1:]
-            )
             hero = (
                 '<header class="hero">'
                 '<div class="kicker">One resource, three lenses</div>'
-                '<h1>Real-time rendering, without the filler.</h1>'
-                '<p>The theory from <i>Real-Time Rendering</i>, the concrete recipes from '
-                'LearnOpenGL, and working sokol + C code. Every example in this guide is '
-                'compiled when the site is built.</p>'
+                "<h1>Real-time rendering, without the filler.</h1>"
+                "<p>The theory from <i>Real-Time Rendering</i>, the concrete recipes from "
+                "LearnOpenGL, and working sokol + C code. Every example in this guide is "
+                "compiled when the site is built.</p>"
                 '<div class="hero-actions"><a class="btn" href="' + pages[1]["url"] + '">Start reading</a>'
                 '<a class="btn ghost" href="#the-map">See all 23 chapters</a></div>'
-                '</header>'
+                "</header>"
             )
             body = hero + content_html
             # Strip the chapter title/meta on the landing page: the hero is the title.
             nav = build_nav(pages, p["slug"])
-            html_out = page_shell(p["title"], body, nav, crumb="Start here",
-                                  toc_html=toc_html, prevnext=prevnext_html)
+            html_out = page_shell(p["title"], body, nav, crumb="Start here", toc_html=toc_html, prevnext=prevnext_html)
             (SITE / "index.html").write_text(html_out)
         else:
             body = (
                 f'<div class="meta"><span><b>Part</b> {esc(p["part"])}</span>'
-                f'<span><b>Chapter</b> {p["order"]:02d}</span>'
-                f'<span><b>Sources</b> {esc(p["sources"])}</span></div>'
-                + content_html
+                f"<span><b>Chapter</b> {p['order']:02d}</span>"
+                f"<span><b>Sources</b> {esc(p['sources'])}</span></div>" + content_html
             )
-            title_html = f'<h1>{inline(p["title"])}</h1>'
+            title_html = f"<h1>{inline(p['title'])}</h1>"
             lede = f'<p class="lede">{inline(p["summary"])}</p>'
             body = title_html + lede + body
             nav = build_nav(pages, p["slug"])
-            html_out = page_shell(p["title"], body, nav, crumb=p["part"],
-                                  toc_html=toc_html, prevnext=prevnext_html)
+            html_out = page_shell(p["title"], body, nav, crumb=p["part"], toc_html=toc_html, prevnext=prevnext_html)
             (SITE / (p["slug"] + ".html")).write_text(html_out)
 
         plain = re.sub(r"<[^>]+>", " ", content_html)
         plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
-        search_index.append({
-            "t": p["title"],
-            "u": p["url"],
-            "p": p["part"],
-            "h": [h[0] for h in ctx["headings"]],
-            "x": plain[:9000],
-        })
+        search_index.append(
+            {
+                "t": p["title"],
+                "u": p["url"],
+                "p": p["part"],
+                "h": [h[0] for h in ctx["headings"]],
+                "x": plain[:9000],
+            }
+        )
     (SITE / "assets" / "search.js").write_text(
         "window.SEARCH_INDEX=" + json.dumps(search_index, ensure_ascii=False) + ";"
     )
@@ -986,8 +992,17 @@ def compile_examples(verbose=True):
             continue
         shader = d / "shader.glsl"
         if shader.exists():
-            cmd = [str(SHDC), "-i", str(shader), "-o", str(d / "shader.glsl.h"),
-                   "-l", "glsl430:hlsl5:metal_macos:wgsl", "-f", "sokol"]
+            cmd = [
+                str(SHDC),
+                "-i",
+                str(shader),
+                "-o",
+                str(d / "shader.glsl.h"),
+                "-l",
+                "glsl430:hlsl5:metal_macos:wgsl",
+                "-f",
+                "sokol",
+            ]
             r = subprocess.run(cmd, capture_output=True, text=True)
             if r.returncode != 0:
                 sys.exit(f"shader compile failed for {d.name}:\n{r.stdout}\n{r.stderr}")
@@ -1010,17 +1025,19 @@ def load_pages():
             sys.exit(f"missing front matter in {path}")
         order = int(meta.get("order", "99"))
         slug = path.stem
-        pages.append({
-            "path": path,
-            "slug": slug,
-            "url": ("index.html" if order == 0 else slug + ".html"),
-            "title": meta["title"],
-            "part": meta.get("part", "Uncategorized"),
-            "order": order,
-            "summary": meta.get("summary", ""),
-            "sources": meta.get("sources", ""),
-            "body": body,
-        })
+        pages.append(
+            {
+                "path": path,
+                "slug": slug,
+                "url": ("index.html" if order == 0 else slug + ".html"),
+                "title": meta["title"],
+                "part": meta.get("part", "Uncategorized"),
+                "order": order,
+                "summary": meta.get("summary", ""),
+                "sources": meta.get("sources", ""),
+                "body": body,
+            }
+        )
     pages.sort(key=lambda p: p["order"])
     return pages
 
@@ -1069,6 +1086,7 @@ def main():
     if "--serve" in sys.argv:
         import http.server
         import functools
+
         os.chdir(SITE)
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SITE))
         print("Serving http://localhost:8000 (Ctrl+C to stop)")

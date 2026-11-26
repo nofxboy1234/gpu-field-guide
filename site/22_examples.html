@@ -1349,7 +1349,6 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 <span class="tok-kw">static</span> <span class="tok-typ">sg_image</span> env_img;
 <span class="tok-kw">static</span> <span class="tok-typ">sg_view</span> env_view;
 <span class="tok-kw">static</span> <span class="tok-typ">sg_sampler</span> env_smp;
-<span class="tok-kw">static</span> <span class="tok-typ">sg_sampler</span> cmp_smp;
 <span class="tok-kw">static</span> sky_params_t sky_params;
 <span class="tok-kw">static</span> obj_vs_params_t obj_vs_params;
 <span class="tok-kw">static</span> obj_fs_params_t obj_fs_params;
@@ -2929,7 +2928,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 <span class="tok-pre">#include "shader.glsl.h"</span>
 
 <span class="tok-kw">static</span> <span class="tok-typ">sg_pipeline</span> opaque_pip, glass_pip, cutout_pip;
-<span class="tok-kw">static</span> <span class="tok-typ">rg_mesh</span> cube, plane, ground, quad;
+<span class="tok-kw">static</span> <span class="tok-typ">rg_mesh</span> cube, ground, quad;
 <span class="tok-kw">static</span> rg_camera cam;
 <span class="tok-kw">static</span> <span class="tok-typ">rg_texture</span> glass_tex, leaf_tex;
 <span class="tok-kw">static</span> vs_params_t vs_params;

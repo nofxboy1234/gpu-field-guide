@@ -30,6 +30,8 @@ Manual exposure is normal: a value per environment or time of day. Automatic exp
 
 The reference point is 18% gray. A photographic exposure is set so a mid-gray card maps to roughly 0.1 in display-referred units, and most filmic curves assume that; with an arbitrary exposure the contrast you get is accidental.
 
+{{figure:lo/hdr-exposure.png|One HDR frame at three exposures. Detail moves between the highlights and the shadows as the exposure changes; a single LDR capture would have clipped one end or the other.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/HDR), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ## The curve decides what highlights become
 
 Tone mapping operators all compress the top end and leave the bottom mostly alone, but they differ in shape and color behavior.
@@ -64,6 +66,8 @@ Bloom imitates light scattering in the lens and the eye; it is not the same thin
 4. Add. Composite the blurred levels back onto the HDR image, then tone map.
 
 A single full-resolution blur gives a uniform halo and costs a lot. A mip chain gives a wider falloff, because each level blurs a larger area, and the sum looks like real glare. The standard is five or six levels, blurred and added into the next coarser one on the way up.
+
+{{figure:lo/bloom-steps.png|The bloom pipeline: extract the bright regions, blur them at several scales, then add the result back before tone mapping.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/Bloom), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
 
 ```text
 bright = max(color - threshold, 0) with soft knee

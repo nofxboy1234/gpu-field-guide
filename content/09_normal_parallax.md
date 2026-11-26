@@ -25,6 +25,8 @@ E2 = ΔU2 * T + ΔV2 * B
 
 and stores `w = ±1` so mirrored UV islands flip the bitangent. Skip the sign and half a mirrored model is lit inside out.
 
+{{figure:lo/normal-tbn.png|Tangent space places `T` along +u, `B` along +v, and `N` along the surface normal. The blue normal map stores a direction in that frame, so the same texture works on any surface with a compatible UV layout.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/Normal-Mapping), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ## Applying the map without breaking the frame
 
 You can transform the sampled normal into world space, or transform the light and view vectors into tangent space. LearnOpenGL takes the second route: its vertex shader builds `mat3 TBN = transpose(mat3(T, B, N))` and outputs tangent-space light position, view position, and fragment position. The transpose is the inverse for an orthonormal basis, and doing it per vertex keeps the fragment shader cheap.

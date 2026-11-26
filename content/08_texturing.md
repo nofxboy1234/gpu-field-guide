@@ -24,6 +24,8 @@ Mipmaps prefilter: halve the texture repeatedly, averaging 2x2 texels, until a d
 
 Mipmapping overblurs at grazing angles: it fetches a square footprint while the pixel covers a long thin rectangle. Anisotropic filtering samples along the longer axis; 4x to 16x costs a few fetches and removes most of the smear on roads and floors.
 
+{{figure:lo/texture-mipmaps.png|A mip chain halves each level. Magnification uses the base level; minification picks the level whose texels are about pixel-sized and blends two neighbors.|Image: [Joey de Vries](https://learnopengl.com/Getting-started/Textures), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 | Filter | Cost per sample | Use |
 | --- | --- | --- |
 | Nearest | 1 texel | pixel art, UI, exact data |

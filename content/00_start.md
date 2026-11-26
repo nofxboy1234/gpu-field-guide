@@ -98,3 +98,4 @@ python3 build.py --serve  # same, then serve at localhost:8000
 - "Fragment" and "pixel" are used interchangeably except where the distinction matters (coverage vs stored sample).
 - Numbers labeled *typical* are ranges, not measurements from your GPU.
 - API facts are pinned to sokol commit `09558a1` (21 Nov 2026). The API moved in 2025-2026; older tutorials will not match. The header comments in `vendor/sokol/` are the authority.
+- Figures credited to LearnOpenGL reuse its images under CC BY 4.0. Figures marked "after RTR" are original diagrams drawn for this guide, not artwork from the book.

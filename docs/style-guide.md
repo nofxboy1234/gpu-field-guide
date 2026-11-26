@@ -46,6 +46,7 @@ Keep each block to 1-3 sentences or a compact table.
 - Lists with `-`; numbered lists only for sequences.
 - Links: `[text](https://...)`.
 - No raw HTML except `<kbd>` if truly needed.
+- Figures: `{{figure:path|caption|credit}}`. Paths resolve under `assets/`; `.svg` files are inlined so they follow the theme. Any third-party image must carry a caption and a credit with the author, source link, and license link.
 - No LaTeX. Write math in words, or in a `text` code block using ASCII/Unicode: `N·L`, `F0`, `roughness²`.
 - Reference compiled examples by name only, e.g. "see example 11 (shadow mapping)"; the build owns the code. Never paste a 60-line example into prose.
 - If you show a short API snippet, use the exact identifiers from `docs/sokol-api-notes.md`.

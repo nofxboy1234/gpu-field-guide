@@ -55,6 +55,8 @@ F(v, h) = F0 + (1 - F0) * (1 - v·h)^5
 
 `F0` splits materials into two families. Dielectrics reflect about 4 percent at normal incidence (water 0.02, plastic and glass 0.04 to 0.05), their `F0` is nearly colorless, and their diffuse term carries the color. Metals reflect 50 to 100 percent with a tinted `F0` (iron 0.56, aluminum 0.91, gold about 1.0, 0.78, 0.34 linear). Metals have no diffuse term: light that enters is absorbed by the electron gas instead of scattering back out.
 
+{{figure:microfacet.svg|Microfacet theory replaces the surface with a field of tiny mirrors. Only facets whose normal `m` matches the halfway vector `H` reflect `L` toward `V`, which reduces the BRDF to `D · G · F` over the cosine terms.|Original diagram, after RTR section 9.7.}}
+
 Roughness enters through `α`, and the perceptually even mapping is `α = roughness²`, what Disney popularized and what LearnOpenGL's `DistributionGGX` computes.
 
 ::: theory Real-Time Rendering

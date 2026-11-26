@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="mf-title mf-desc">
+  <title id="mf-title">The microfacet model</title>
+  <desc id="mf-desc">A surface is treated as a field of tiny mirrors. The macrosurface normal N, light direction L, view direction V, and half vector H define the BRDF; only facets whose normal m equals H reflect L toward V.</desc>
+  <defs>
+    <marker id="mf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <g>
+    <path d="M40 218 L86 198 L124 214 L166 188 L208 208 L250 180 L292 202 L334 186 L376 210 L420 196"
+          fill="none" stroke="var(--d-line)" stroke-width="2"/>
+    <path d="M40 218 L420 196 L420 238 L40 238 Z" fill="var(--d-gpu)" opacity=".55"/>
+
+    <line x1="250" y1="196" x2="250" y2="72" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="118" y1="44" x2="248" y2="194" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="392" y1="52" x2="252" y2="194" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="250" y1="196" x2="314" y2="76" class="arrow-line" marker-end="url(#mf-arrow)" opacity=".7"/>
+
+    <text x="258" y="76" font-size="14" class="strong">N</text>
+    <text x="104" y="42" font-size="14" class="strong">L</text>
+    <text x="397" y="50" font-size="14" class="strong">V</text>
+    <text x="322" y="74" font-size="14" class="strong">H</text>
+
+    <line x1="250" y1="196" x2="286" y2="168" stroke="var(--accent)" stroke-width="1.6"/>
+    <circle cx="286" cy="168" r="3" fill="var(--accent)"/>
+    <text x="292" y="166" font-size="11" fill="var(--accent)">m</text>
+    <text x="60" y="270" font-size="12" class="muted">The macrosurface lies in the x-z plane; each facet has its own normal m.</text>
+  </g>
+
+  <g>
+    <rect x="470" y="52" width="266" height="48" rx="8" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <text x="603" y="82" font-size="15" text-anchor="middle" class="strong">f = D · G · F / (4 (N·V)(N·L))</text>
+
+    <text x="470" y="130" font-size="12" class="strong">D</text>
+    <text x="492" y="130" font-size="12" class="muted">distribution of facet normals (GGX)</text>
+    <text x="470" y="154" font-size="12" class="strong">G</text>
+    <text x="492" y="154" font-size="12" class="muted">shadowing and masking between facets</text>
+    <text x="470" y="178" font-size="12" class="strong">F</text>
+    <text x="492" y="178" font-size="12" class="muted">Fresnel: reflectance rises at grazing angles</text>
+
+    <text x="470" y="216" font-size="11.5" class="muted">Only facets with m ≈ H bounce L into V.</text>
+    <text x="470" y="236" font-size="11.5" class="muted">Roughness widens the lobe and the highlight.</text>
+    <text x="470" y="256" font-size="11.5" class="muted">The denominator keeps the lobe energy plausible.</text>
+  </g>
+</svg>

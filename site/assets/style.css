@@ -76,7 +76,7 @@
   border: 1px solid var(--line); border-radius: 10px; }
 .diagram svg { display: block; width: 100%; height: auto; }
 .diagram text { font-family: var(--sans); fill: var(--d-ink); }
-.diagram .muted { fill: var(--d-muted); }
+.diagram .muted { fill: var(--ink-soft); }
 .diagram .strong { font-weight: 700; }
 .diagram .box { stroke: var(--d-line); }
 .diagram .cpu { fill: var(--d-cpu); }
@@ -84,6 +84,18 @@
 .diagram .display { fill: var(--d-display); }
 .diagram .arrow-line { stroke: var(--d-muted); stroke-width: 1.6; }
 .diagram .arrowhead { fill: var(--d-muted); }
+.plate { margin: 28px 0; }
+.plate-frame { padding: 10px; background: #fbfaf4; border: 1px solid var(--line);
+  border-radius: 10px; }
+[data-theme="dark"] .plate-frame { background: #ece9df; }
+.article .plate img { display: block; width: 100%; height: auto; margin: 0; border: 0;
+  border-radius: 4px; background: #fff; }
+.plate figcaption, .diagram figcaption { margin: 10px 2px 0; display: flex; flex-wrap: wrap;
+  gap: 4px 10px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.plate .fig-caption { color: var(--ink-soft); }
+.plate .fig-credit { font-size: 11.5px; }
+.plate .fig-credit a { color: var(--muted); text-decoration: underline; }
+figure.diagram.plate { padding: 14px 14px 12px; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -259,7 +271,7 @@ pre.code code { font-family: inherit; }
   .article { max-width: none; }
   body { font-size: 11pt; background: #fff; }
   a { color: #000; }
-  .callout, table, pre { break-inside: avoid; }
+  .callout, table, pre, .plate, .diagram { break-inside: avoid; }
   .code-block, .code-block pre, .code-block code { background: #fff !important; color: #111 !important; }
   .tok-com { color: #6c664b !important; } .tok-str { color: #846e15 !important; }
   .tok-kw { color: #a3144d !important; } .tok-typ { color: #036a96 !important; }

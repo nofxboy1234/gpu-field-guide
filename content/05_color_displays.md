@@ -46,6 +46,8 @@ Decoding reverses it, with the break at 0.04045. The linear segment near black k
 
 Use sRGB when the hardware offers it, and the exact piecewise formula when you must do it by hand.
 
+{{figure:lo/gamma-curves.png|The display applies a gamma of about 2.2; encoding with roughly 1/2.2 cancels it. sRGB's piecewise curve replaces the pure power law near black.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/Gamma-Correction), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ## Why shading in sRGB is wrong
 
 If you treat an sRGB value as linear, you are shading with a compressed signal. A stored 0.5 is about 0.218 in linear light, so a light set to half intensity emits less than a quarter. Doubling it in linear space does not double it on screen; LearnOpenGL's Gamma Correction page works through this example.

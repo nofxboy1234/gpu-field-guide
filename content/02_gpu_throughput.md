@@ -71,6 +71,8 @@ Tiled rendering saves bandwidth and power but buffers geometry per tile and can 
 | Strength | Arbitrary blend order | Bandwidth and power |
 | Weak spot | Framebuffer bandwidth | Per-tile buffering, flushes |
 
+{{figure:tile-vs-immediate.svg|Immediate-mode GPUs shade every triangle as it arrives; tile-based GPUs bin geometry into screen tiles first, then shade each tile once with an on-chip framebuffer.|Original diagram, after RTR ch. 3 and 23.}}
+
 Memory architecture matters too. Discrete GPUs have their own VRAM and talk to the CPU over PCIe; Real-Time Rendering gives 15.75 GB/s for 16-lane PCIe 3 and 31.51 GB/s for PCIe 4, against 320 GB/s for the GTX 1080's VRAM. Integrated GPUs and consoles use unified memory, where CPU and GPU share DRAM. That removes the PCIe copy but makes both compete for bandwidth.
 
 ::: sokol sokol_gfx.h

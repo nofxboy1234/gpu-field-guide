@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-labelledby="ti-title ti-desc">
+  <title id="ti-title">Immediate versus tile-based rendering</title>
+  <desc id="ti-desc">An immediate-mode GPU rasterizes and shades each triangle as it arrives, so overlapping triangles shade the same pixel repeatedly. A tile-based GPU first bins every triangle into screen tiles, then shades each tile once with its own list.</desc>
+  <defs>
+    <marker id="ti-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <g>
+    <text x="20" y="24" font-size="13" class="strong">Immediate: shade on arrival</text>
+    <rect x="20" y="40" width="320" height="200" rx="6" fill="var(--d-cpu)" stroke="var(--d-line)"/>
+    <path d="M60 190 L250 70 L300 210 Z" fill="var(--accent)" opacity=".18" stroke="var(--accent)" stroke-width="1.4"/>
+    <path d="M90 80 L285 100 L180 225 Z" fill="var(--accent-2)" opacity=".16" stroke="var(--accent-2)" stroke-width="1.4"/>
+    <path d="M40 210 L190 55 L330 150 Z" fill="var(--accent)" opacity=".10" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="6 4"/>
+    <text x="40" y="264" font-size="11" class="muted">Each triangle is shaded as it arrives.</text>
+    <text x="40" y="280" font-size="11" class="muted">Overlap can shade the same pixel twice.</text>
+  </g>
+
+  <g>
+    <text x="420" y="24" font-size="13" class="strong">Tile: bin first, shade once</text>
+    <rect x="420" y="40" width="320" height="200" rx="6" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <g stroke="var(--d-line)" stroke-width="1">
+      <line x1="500" y1="40" x2="500" y2="240"/>
+      <line x1="580" y1="40" x2="580" y2="240"/>
+      <line x1="660" y1="40" x2="660" y2="240"/>
+      <line x1="420" y1="90" x2="740" y2="90"/>
+      <line x1="420" y1="140" x2="740" y2="140"/>
+      <line x1="420" y1="190" x2="740" y2="190"/>
+    </g>
+    <text x="460" y="72" font-size="11" class="muted">2 tris</text>
+    <text x="620" y="72" font-size="11" class="muted">1 tri</text>
+    <text x="460" y="172" font-size="11" class="muted">3 tris</text>
+    <text x="620" y="122" font-size="11" class="muted">2 tris</text>
+    <text x="460" y="222" font-size="11" class="muted">1 tri</text>
+    <text x="620" y="222" font-size="11" class="muted">1 tri</text>
+    <text x="440" y="264" font-size="11" class="muted">Every triangle is binned into the tiles it touches.</text>
+    <text x="440" y="280" font-size="11" class="muted">Each tile runs its list once; hidden surfaces are cheaper.</text>
+  </g>
+
+  <g class="arrow-line" marker-end="url(#ti-arrow)">
+    <line x1="346" y1="140" x2="410" y2="140"/>
+  </g>
+</svg>

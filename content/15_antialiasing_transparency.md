@@ -34,6 +34,8 @@ SSAA is the honest version: render at 2× or 4× and average. It fixes every sou
 
 MSAA is the compromise that made antialiasing mainstream. Each pixel gets several sample positions, each with its own color and depth, but the fragment shader runs once per covered primitive and the result is written to the covered samples. Edges improve; shading aliasing, specular sparkle, and alpha-tested cutouts do not, because those happen in the shader.
 
+{{figure:lo/msaa-rasterization.png|MSAA coverage for one triangle: four sample positions per pixel, with the fragment shader run once per covered primitive and the result written only to covered samples.|Image: [Joey de Vries](https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ::: theory Real-Time Rendering
 The book separates the sampling pattern from the reconstruction filter. MSAA's default resolve is a box filter, and a wider tent or cubic filter reduces aliasing further at the cost of sharpness. It also notes that morphological methods can beat sample-based ones at low sample counts, because an estimated edge has more positions than four covered or not-covered samples.
 :::

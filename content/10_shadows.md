@@ -24,6 +24,8 @@ shadowCoord.xyz /= shadowCoord.w
 
 A directional light uses an orthographic projection sized to the scene. A spotlight uses a perspective projection matching its cone; a point light needs six views or a cube map.
 
+{{figure:shadow-map.svg|The depth pass records what the light can see. The camera pass projects each fragment back into light space; a fragment deeper than the stored depth is behind an occluder, so it is shadowed.|Original diagram, after RTR section 7.4 and LearnOpenGL Shadow Mapping.}}
+
 LearnOpenGL builds the directional case with `glm::ortho(-10, 10, -10, 10, near, far)` and `glm::lookAt(lightPos, target, up)`, renders a depth-only framebuffer at 1024x1024, and changes the viewport. Forget the viewport and shadows are subtly wrong.
 
 ## Bias is the price of point sampling

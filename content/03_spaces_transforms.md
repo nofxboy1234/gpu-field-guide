@@ -25,6 +25,8 @@ LearnOpenGL uses the same five names, and its vertex shader is the chain in one 
 | NDC | Visible range after divide | Viewport transform | GPU, fixed function |
 | Window | Pixels plus depth | Display scanout | GPU and display |
 
+{{figure:lo/spaces-coordinate-systems.png|The five spaces and the transforms between them. Model and world placement, then the camera's view, then projection and the viewport.|Image: [Joey de Vries](https://learnopengl.com/Getting-started/Coordinate-Systems), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 Each space exists because some operation is simpler there: modeling in model space, placement in world space, clipping in a canonical cube, rasterization in window coordinates.
 
 ::: theory Real-Time Rendering

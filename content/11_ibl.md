@@ -52,6 +52,8 @@ The first factor is the environment convolved with a specular lobe and stored in
 
 The prefilter is where roughness becomes mip level. For each mip, convolve the environment with a wider lobe and store the result. Mip 0 is the mirror; the last mip is nearly uniform. Trilinear filtering then interpolates between two roughness levels for free.
 
+{{figure:lo/ibl-prefilter.png|A prefiltered environment map over five roughness levels. Each mip convolves the original environment with a wider specular lobe, so a mip index is a roughness setting.|Image: [Joey de Vries](https://learnopengl.com/PBR/IBL/Specular-IBL), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ::: theory Real-Time Rendering
 The book is precise about why this is called split-sum but is not two disjoint integrals: the lobe and the cosine term appear on both sides. It is exact for a constant environment and holds up well for low-frequency ones. The main error comes from forcing the lobe to be radially symmetric about the reflection vector, which loses grazing-angle and horizon clipping.
 :::

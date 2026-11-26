@@ -46,6 +46,8 @@ depth = (1/z - 1/near) / (1/far - 1/near)
 
 Most of the depth buffer's precision sits near the near plane. Moving near from 0.1 to 1.0 can buy an order of magnitude of usable range, which is why pushing the near plane out is the first fix for z-fighting. Coplanar surfaces still fight, because their depths are equal.
 
+{{figure:lo/depth-nonlinear.png|Normalized depth for near = 1 and far = 50. The curve compresses almost all precision into the first few units from the camera.|Image: [Joey de Vries](https://learnopengl.com/Advanced-OpenGL/Depth-testing), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 Depth test and depth write are the first things to check when geometry disappears. sokol defaults to `SG_COMPAREFUNC_ALWAYS` with write disabled, so an unconfigured 3D scene renders in submission order. LearnOpenGL enables `GL_DEPTH_TEST` explicitly; sokol uses a pipeline field.
 
 ::: warn sokol's depth default

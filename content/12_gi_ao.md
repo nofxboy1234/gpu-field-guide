@@ -53,6 +53,8 @@ The steps are usually the same:
 4. Test. Project each sample to screen space, read the stored position or depth, and count the sample as occluded when it is closer than the scene surface. Reject samples outside the depth range or off screen.
 5. Blur. Random rotation turns banding into noise; a depth-aware blur removes the noise without smearing across silhouettes. Half resolution is common because AO is low frequency.
 
+{{figure:lo/ssao-overview.png|The SSAO pass consumes view-space position and normal, samples a hemisphere around each pixel, and writes an occlusion term. The depth-aware blur is what makes the result usable.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/SSAO), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 ::: practice LearnOpenGL
 LearnOpenGL implements SSAO on top of its deferred renderer. The position buffer is `GL_RGBA16F` with nearest filtering and clamp-to-edge, the kernel holds 64 samples, and the shader samples the position texture with offsets rotated by a noise vector. It notes that position can be reconstructed from depth to save G-buffer memory.
 :::

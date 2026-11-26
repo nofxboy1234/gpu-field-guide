@@ -342,6 +342,19 @@ def render_blocks(lines, page_ctx):
             i += 1
             continue
 
+        if stripped.startswith("{{figure:"):
+            flush_paragraph(para)
+            inner = stripped[len("{{figure:"):]
+            if inner.endswith("}}"):
+                inner = inner[:-2]
+            parts = inner.split("|")
+            path = parts[0].strip()
+            caption = parts[1].strip() if len(parts) > 1 else ""
+            credit = parts[2].strip() if len(parts) > 2 else ""
+            out.append(render_figure(path, caption, credit))
+            i += 1
+            continue
+
         m = re.match(r"^\{\{example:([a-zA-Z0-9_]+)\}\}$", stripped)
         if m:
             flush_paragraph(para)
@@ -401,6 +414,30 @@ def render_example(name: str) -> str:
         f'<a href="examples/{esc(name)}/main.c">main.c</a> &middot; '
         f'<a href="examples/{esc(name)}/shader.glsl">shader.glsl</a> &middot; '
         f'built by <code>python3 build.py</code>.</p></details>'
+    )
+
+
+def render_figure(path: str, caption: str, credit: str) -> str:
+    """Render a plate: raster images become <img>, SVGs are inlined so they theme."""
+    if not path:
+        return '<p class="build-error">Figure directive without a path</p>'
+    alt = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", caption)
+    alt = re.sub(r"[`*_]", "", alt)
+    cred = f'<span class="fig-credit">{inline(credit)}</span>' if credit else ""
+    cap = f'<figcaption><span class="fig-caption">{inline(caption)}</span>{cred}</figcaption>' if caption or credit else ""
+    if path.endswith(".svg"):
+        svg_file = ASSETS / path
+        if not svg_file.exists():
+            return f'<p class="build-error">Missing figure {esc(path)}</p>'
+        svg = svg_file.read_text()
+        svg = re.sub(r"<\?xml[^>]*\?>", "", svg).strip()
+        return f'<figure class="diagram plate">{svg}{cap}</figure>'
+    if not (ASSETS / path).exists():
+        return f'<p class="build-error">Missing figure {esc(path)}</p>'
+    return (
+        f'<figure class="plate"><div class="plate-frame">'
+        f'<img src="assets/{esc(path)}" alt="{esc(alt)}" loading="lazy" decoding="async">'
+        f'</div>{cap}</figure>'
     )
 
 
@@ -485,7 +522,7 @@ CSS = r"""
   border: 1px solid var(--line); border-radius: 10px; }
 .diagram svg { display: block; width: 100%; height: auto; }
 .diagram text { font-family: var(--sans); fill: var(--d-ink); }
-.diagram .muted { fill: var(--d-muted); }
+.diagram .muted { fill: var(--ink-soft); }
 .diagram .strong { font-weight: 700; }
 .diagram .box { stroke: var(--d-line); }
 .diagram .cpu { fill: var(--d-cpu); }
@@ -493,6 +530,18 @@ CSS = r"""
 .diagram .display { fill: var(--d-display); }
 .diagram .arrow-line { stroke: var(--d-muted); stroke-width: 1.6; }
 .diagram .arrowhead { fill: var(--d-muted); }
+.plate { margin: 28px 0; }
+.plate-frame { padding: 10px; background: #fbfaf4; border: 1px solid var(--line);
+  border-radius: 10px; }
+[data-theme="dark"] .plate-frame { background: #ece9df; }
+.article .plate img { display: block; width: 100%; height: auto; margin: 0; border: 0;
+  border-radius: 4px; background: #fff; }
+.plate figcaption, .diagram figcaption { margin: 10px 2px 0; display: flex; flex-wrap: wrap;
+  gap: 4px 10px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.plate .fig-caption { color: var(--ink-soft); }
+.plate .fig-credit { font-size: 11.5px; }
+.plate .fig-credit a { color: var(--muted); text-decoration: underline; }
+figure.diagram.plate { padding: 14px 14px 12px; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -668,7 +717,7 @@ pre.code code { font-family: inherit; }
   .article { max-width: none; }
   body { font-size: 11pt; background: #fff; }
   a { color: #000; }
-  .callout, table, pre { break-inside: avoid; }
+  .callout, table, pre, .plate, .diagram { break-inside: avoid; }
   .code-block, .code-block pre, .code-block code { background: #fff !important; color: #111 !important; }
   .tok-com { color: #6c664b !important; } .tok-str { color: #846e15 !important; }
   .tok-kw { color: #a3144d !important; } .tok-typ { color: #036a96 !important; }
@@ -1003,9 +1052,13 @@ def main():
                 shutil.copy2(d / fn, dst / fn)
 
     if ASSETS.exists():
-        for f in ASSETS.iterdir():
-            if f.is_file():
-                shutil.copy2(f, SITE / "assets" / f.name)
+        for f in ASSETS.rglob("*"):
+            if not f.is_file():
+                continue
+            rel = f.relative_to(ASSETS)
+            dst = SITE / "assets" / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dst)
 
     pages = load_pages()
     render_pages(pages)

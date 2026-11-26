@@ -82,6 +82,52 @@ D = α² / (π * ((N·H)² * (α² - 1) + 1)²)</code></pre></div>
 <p><code>F</code> is Fresnel, the fraction of light reflected at a facet. Schlick's approximation needs only <code>F0</code>, the reflectance at normal incidence:</p>
 <div class="code-block"><div class="code-lang">text</div><pre class="code"><code>F(v, h) = F0 + (1 - F0) * (1 - v·h)^5</code></pre></div>
 <p><code>F0</code> splits materials into two families. Dielectrics reflect about 4 percent at normal incidence (water 0.02, plastic and glass 0.04 to 0.05), their <code>F0</code> is nearly colorless, and their diffuse term carries the color. Metals reflect 50 to 100 percent with a tinted <code>F0</code> (iron 0.56, aluminum 0.91, gold about 1.0, 0.78, 0.34 linear). Metals have no diffuse term: light that enters is absorbed by the electron gas instead of scattering back out.</p>
+<figure class="diagram plate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="mf-title mf-desc">
+  <title id="mf-title">The microfacet model</title>
+  <desc id="mf-desc">A surface is treated as a field of tiny mirrors. The macrosurface normal N, light direction L, view direction V, and half vector H define the BRDF; only facets whose normal m equals H reflect L toward V.</desc>
+  <defs>
+    <marker id="mf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <g>
+    <path d="M40 218 L86 198 L124 214 L166 188 L208 208 L250 180 L292 202 L334 186 L376 210 L420 196"
+          fill="none" stroke="var(--d-line)" stroke-width="2"/>
+    <path d="M40 218 L420 196 L420 238 L40 238 Z" fill="var(--d-gpu)" opacity=".55"/>
+
+    <line x1="250" y1="196" x2="250" y2="72" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="118" y1="44" x2="248" y2="194" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="392" y1="52" x2="252" y2="194" class="arrow-line" marker-end="url(#mf-arrow)"/>
+    <line x1="250" y1="196" x2="314" y2="76" class="arrow-line" marker-end="url(#mf-arrow)" opacity=".7"/>
+
+    <text x="258" y="76" font-size="14" class="strong">N</text>
+    <text x="104" y="42" font-size="14" class="strong">L</text>
+    <text x="397" y="50" font-size="14" class="strong">V</text>
+    <text x="322" y="74" font-size="14" class="strong">H</text>
+
+    <line x1="250" y1="196" x2="286" y2="168" stroke="var(--accent)" stroke-width="1.6"/>
+    <circle cx="286" cy="168" r="3" fill="var(--accent)"/>
+    <text x="292" y="166" font-size="11" fill="var(--accent)">m</text>
+    <text x="60" y="270" font-size="12" class="muted">The macrosurface lies in the x-z plane; each facet has its own normal m.</text>
+  </g>
+
+  <g>
+    <rect x="470" y="52" width="266" height="48" rx="8" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <text x="603" y="82" font-size="15" text-anchor="middle" class="strong">f = D · G · F / (4 (N·V)(N·L))</text>
+
+    <text x="470" y="130" font-size="12" class="strong">D</text>
+    <text x="492" y="130" font-size="12" class="muted">distribution of facet normals (GGX)</text>
+    <text x="470" y="154" font-size="12" class="strong">G</text>
+    <text x="492" y="154" font-size="12" class="muted">shadowing and masking between facets</text>
+    <text x="470" y="178" font-size="12" class="strong">F</text>
+    <text x="492" y="178" font-size="12" class="muted">Fresnel: reflectance rises at grazing angles</text>
+
+    <text x="470" y="216" font-size="11.5" class="muted">Only facets with m ≈ H bounce L into V.</text>
+    <text x="470" y="236" font-size="11.5" class="muted">Roughness widens the lobe and the highlight.</text>
+    <text x="470" y="256" font-size="11.5" class="muted">The denominator keeps the lobe energy plausible.</text>
+  </g>
+</svg><figcaption><span class="fig-caption">Microfacet theory replaces the surface with a field of tiny mirrors. Only facets whose normal <code>m</code> matches the halfway vector <code>H</code> reflect <code>L</code> toward <code>V</code>, which reduces the BRDF to <code>D · G · F</code> over the cosine terms.</span><span class="fig-credit">Original diagram, after RTR section 9.7.</span></figcaption></figure>
 <p>Roughness enters through <code>α</code>, and the perceptually even mapping is <code>α = roughness²</code>, what Disney popularized and what LearnOpenGL's <code>DistributionGGX</code> computes.</p>
 <aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Section 9.7 derives the specular BRDF from an integral over microfacets: only facets whose normal equals <code>H</code> reflect <code>l</code> into <code>v</code>, which collapses the integral into <code>F * G * D / (4 * (N·l) * (N·v))</code>. Section 9.8.2 adds the caveat that single-scatter microfacet models lose energy at high roughness because interreflection between facets is missing, so very rough metals render too dark.</p></div></aside>
 <h2 id="assembling-cook-torrance">Assembling Cook-Torrance<a class="anchor" href="#assembling-cook-torrance" aria-hidden="true">#</a></h2>

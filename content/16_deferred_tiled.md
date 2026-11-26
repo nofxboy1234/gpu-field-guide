@@ -33,6 +33,8 @@ Real-Time Rendering, Chapter 20, reports three to five render targets as typical
 
 At 1080p that is 20 bytes per pixel for the color targets: about 41.5 MB. Writing it once and reading it once moves 83 MB per frame, near 5 GB/s at 60 Hz, before any shading. Fat G-buffers are the usual reason deferred loses on a bandwidth-bound GPU.
 
+{{figure:lo/deferred-overview.png|The geometry pass writes surface attributes into G-buffer targets; the lighting pass reads them and shades every pixel once. The same targets are what make deferred expensive in bandwidth.|Image: [Joey de Vries](https://learnopengl.com/Advanced-Lighting/Deferred-Shading), [LearnOpenGL](https://learnopengl.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).}}
+
 Shrink them instead. Reconstruct world position from depth. Store the normal as two octahedral-encoded 16-bit values and rebuild the third. Pack albedo and ambient occlusion together, and put specular or roughness in a spare channel.
 
 ::: theory Real-Time Rendering

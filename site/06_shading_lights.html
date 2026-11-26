@@ -81,6 +81,70 @@ specular = c_light * pow(max(N·H, 0), shininess)</code></pre></div>
 <h2 id="three-light-types-differ-only-in-l-and-clight">Three light types differ only in <code>L</code> and <code>c_light</code><a class="anchor" href="#three-light-types-differ-only-in-l-and-clight" aria-hidden="true">#</a></h2>
 <p>Every light in this chapter is punctual: infinitely small, so it lights a surface point from exactly one direction. What changes is how you compute the direction and the intensity at the shaded point.</p>
 <div class="table-wrap"><table><thead><tr><th>Light</th><th>Direction <code>L</code></th><th>Intensity <code>c_light</code></th></tr></thead><tbody><tr><td>Directional</td><td>constant, negated light direction</td><td>constant everywhere</td></tr><tr><td>Point</td><td><code>normalize(lightPos - p)</code></td><td>falls off with distance <code>d</code></td></tr><tr><td>Spot</td><td>same as point</td><td>point falloff times a cone falloff</td></tr></tbody></table></div>
+<figure class="diagram plate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 285" role="img" aria-labelledby="lt-title lt-desc">
+  <title id="lt-title">The three punctual light types</title>
+  <desc id="lt-desc">A directional light has parallel rays and a constant direction; a point light radiates in every direction with inverse-square falloff; a spot light is a point light restricted to a cone.</desc>
+  <defs>
+    <marker id="lt-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <g>
+    <text x="18" y="24" font-size="13" class="strong">Directional</text>
+    <text x="18" y="41" font-size="11" class="muted">parallel rays, L is constant</text>
+    <circle cx="48" cy="62" r="13" fill="var(--accent)" opacity=".85"/>
+    <g class="arrow-line" marker-end="url(#lt-arrow)">
+      <line x1="92" y1="70" x2="152" y2="130"/>
+      <line x1="112" y1="58" x2="172" y2="118"/>
+      <line x1="132" y1="46" x2="192" y2="106"/>
+      <line x1="152" y1="58" x2="212" y2="118"/>
+      <line x1="172" y1="70" x2="232" y2="130"/>
+    </g>
+    <line x1="26" y1="176" x2="238" y2="176" stroke="var(--d-line)" stroke-width="1.5"/>
+    <rect x="96" y="158" width="52" height="18" rx="3" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <text x="18" y="208" font-size="10.5" class="muted">distance does not change intensity</text>
+    <text x="18" y="226" font-size="10.5" class="muted">L = -light direction</text>
+  </g>
+
+  <g>
+    <text x="270" y="24" font-size="13" class="strong">Point</text>
+    <text x="270" y="41" font-size="11" class="muted">radial rays, 1 / d² falloff</text>
+    <circle cx="380" cy="58" r="11" fill="var(--accent)" opacity=".85"/>
+    <g class="arrow-line" marker-end="url(#lt-arrow)">
+      <line x1="380" y1="70" x2="312" y2="168"/>
+      <line x1="380" y1="70" x2="344" y2="170"/>
+      <line x1="380" y1="70" x2="380" y2="172"/>
+      <line x1="380" y1="70" x2="416" y2="170"/>
+      <line x1="380" y1="70" x2="448" y2="168"/>
+    </g>
+    <line x1="280" y1="176" x2="490" y2="176" stroke="var(--d-line)" stroke-width="1.5"/>
+    <rect x="350" y="158" width="60" height="18" rx="3" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <text x="270" y="208" font-size="10.5" class="muted">intensity falls with distance from the</text>
+    <text x="270" y="226" font-size="10.5" class="muted">light: L = normalize(lightPos - p)</text>
+  </g>
+
+  <g>
+    <text x="522" y="24" font-size="13" class="strong">Spot</text>
+    <text x="522" y="41" font-size="11" class="muted">point light inside a cone</text>
+    <circle cx="632" cy="58" r="11" fill="var(--accent)" opacity=".85"/>
+    <path d="M632 58 L556 176 M632 58 L708 176" stroke="var(--d-muted)" stroke-width="1.3" stroke-dasharray="5 4" fill="none"/>
+    <path d="M632 58 L566 176 A 58 64 0 0 0 698 176 Z" fill="var(--accent)" opacity=".07"/>
+    <g class="arrow-line" marker-end="url(#lt-arrow)">
+      <line x1="632" y1="70" x2="596" y2="166"/>
+      <line x1="632" y1="70" x2="632" y2="170"/>
+      <line x1="632" y1="70" x2="668" y2="166"/>
+    </g>
+    <line x1="532" y1="176" x2="742" y2="176" stroke="var(--d-line)" stroke-width="1.5"/>
+    <rect x="604" y="158" width="56" height="18" rx="3" fill="var(--d-gpu)" stroke="var(--d-line)"/>
+    <text x="522" y="208" font-size="10.5" class="muted">point falloff times a cone falloff:</text>
+    <text x="522" y="226" font-size="10.5" class="muted">smoothstep between the two angles</text>
+  </g>
+
+  <g font-size="10.5" class="muted">
+    <text x="18" y="262">Every light type differs only in how you compute L and c_light at the shaded point.</text>
+  </g>
+</svg><figcaption><span class="fig-caption">The three punctual lights differ only in how <code>L</code> and <code>c_light</code> are computed. Directional rays are parallel, point rays spread from a position, and a spot is a point light clipped to a cone.</span><span class="fig-credit">Original diagram, after RTR ch. 5 and LearnOpenGL Light casters.</span></figcaption></figure>
 <p>For a point light, the physically correct falloff is inverse square: intensity at distance <code>d</code> is <code>c0 * (r0/d)²</code>. Real-Time Rendering points out two practical problems. It explodes as <code>d</code> goes to zero, fixed by adding a small epsilon or clamping to a minimum radius, and it never reaches zero, which wastes time shading distant surfaces. Engines multiply by a windowing function that hits zero at a chosen radius with zero slope.</p>
 <p>LearnOpenGL uses the older game-engine form with three authored constants:</p>
 <div class="code-block"><div class="code-lang">text</div><pre class="code"><code>attenuation = 1 / (kc + kl*d + kq*d²)</code></pre></div>

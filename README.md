@@ -38,6 +38,7 @@ common/            shared math, geometry, camera, and sokol helpers
 vendor/sokol/      pinned sokol headers (commit 09558a1, 21 Nov 2026)
 tools/sokol-shdc   shader compiler / code generator
 build.py           compile examples + render the site
+assets/            diagrams and figure plates (assets/lo/ holds credited LearnOpenGL images)
 site/              generated HTML (open site/index.html)
 docs/              outline, style guide, and sokol API notes used to write the book
 ```
@@ -76,9 +77,12 @@ header comments themselves.
 
 - sokol headers and `sokol-shdc` are zlib-licensed, © Andre Weissflog; see the license
   block at the top of each header.
-- LearnOpenGL content is by Joey de Vries; this guide paraphrases and re-implements the
-  techniques rather than copying the text.
+- LearnOpenGL text and code are by Joey de Vries, licensed CC BY-NC 4.0; this guide
+  paraphrases and re-implements the techniques rather than copying the text.
+- LearnOpenGL images are licensed CC BY 4.0. Reused figures are credited in the
+  caption with the author, article, and license link; files live in `assets/lo/`.
 - *Real-Time Rendering* is © CRC Press; this guide summarizes concepts and does not
-  reproduce the book.
+  reproduce the book. Figures marked "after RTR" are original diagrams drawn for this
+  guide, not scans or copies of the book's artwork.
 - The prose, examples, and site generator in this repository are provided as-is for
   personal learning.

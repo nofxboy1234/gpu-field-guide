@@ -55,6 +55,8 @@ Every light in this chapter is punctual: infinitely small, so it lights a surfac
 | Point | `normalize(lightPos - p)` | falls off with distance `d` |
 | Spot | same as point | point falloff times a cone falloff |
 
+{{figure:light-types.svg|The three punctual lights differ only in how `L` and `c_light` are computed. Directional rays are parallel, point rays spread from a position, and a spot is a point light clipped to a cone.|Original diagram, after RTR ch. 5 and LearnOpenGL Light casters.}}
+
 For a point light, the physically correct falloff is inverse square: intensity at distance `d` is `c0 * (r0/d)²`. Real-Time Rendering points out two practical problems. It explodes as `d` goes to zero, fixed by adding a small epsilon or clamping to a minimum radius, and it never reaches zero, which wastes time shading distant surfaces. Engines multiply by a windowing function that hits zero at a chosen radius with zero slope.
 
 LearnOpenGL uses the older game-engine form with three authored constants:

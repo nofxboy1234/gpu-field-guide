@@ -389,8 +389,10 @@ def render_example(name: str) -> str:
         f'<span class="example-blurb">{esc(blurb)}</span>'
         f'<span class="example-built">compiled</span></summary>'
         f'<div class="tabs">{tabs}</div>{panes}'
-        f'<p class="example-foot">Source: <code>examples/{esc(name)}/</code>. '
-        f'Build with <code>python3 build.py</code>.</p></details>'
+        f'<p class="example-foot">Files: '
+        f'<a href="examples/{esc(name)}/main.c">main.c</a> &middot; '
+        f'<a href="examples/{esc(name)}/shader.glsl">shader.glsl</a> &middot; '
+        f'built by <code>python3 build.py</code>.</p></details>'
     )
 
 

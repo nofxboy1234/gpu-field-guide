@@ -171,7 +171,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program triangle vs fs
-</code></pre><p class="example-foot">Source: <code>examples/01_hello_triangle/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/01_hello_triangle/main.c">main.c</a> &middot; <a href="examples/01_hello_triangle/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="02-uniforms-and-transforms">02 - Uniforms and Transforms<a class="anchor" href="#02-uniforms-and-transforms" aria-hidden="true">#</a></h3>
 <p>A rotating cube with model, view, and projection matrices in one std140 block. Depth testing and counter-clockwise winding are enabled explicitly, which is the first real difference from the sokol defaults. The fragment shader colors each face by its normal and draws a UV grid, so you can see orientation and interpolation.</p>
 <details class="example" id="example-02_uniforms"><summary><span class="example-num">02</span><span class="example-title">Uniforms and Transforms</span><span class="example-blurb">A rotating cube; MVP matrices in a uniform block.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-02_uniforms-0">main.c</button><button class="tab" data-tab="ex-02_uniforms-1">shader.glsl</button></div><pre class="code example-code" id="ex-02_uniforms-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -278,7 +278,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program cube vs fs
-</code></pre><p class="example-foot">Source: <code>examples/02_uniforms/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/02_uniforms/main.c">main.c</a> &middot; <a href="examples/02_uniforms/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="03-textures">03 - Textures<a class="anchor" href="#03-textures" aria-hidden="true">#</a></h3>
 <p>A procedural checkerboard, bound as an image plus a view plus a sampler. The fragment shader samples it and multiplies by a simple directional term. Note the two separate uniform blocks: <code>vs_params</code> on binding 0 and <code>fs_params</code> on binding 1. Two blocks in different stages cannot share a binding number.</p>
 <details class="example" id="example-03_textures"><summary><span class="example-num">03</span><span class="example-title">Textures</span><span class="example-blurb">Image + view + sampler, UVs, checkerboard filtering.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-03_textures-0">main.c</button><button class="tab" data-tab="ex-03_textures-1">shader.glsl</button></div><pre class="code example-code" id="ex-03_textures-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -399,7 +399,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program textured vs fs
-</code></pre><p class="example-foot">Source: <code>examples/03_textures/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/03_textures/main.c">main.c</a> &middot; <a href="examples/03_textures/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="04-05-06-07-a-scene-that-looks-like-something">04, 05, 06, 07: a scene that looks like something<a class="anchor" href="#04-05-06-07-a-scene-that-looks-like-something" aria-hidden="true">#</a></h2>
 <h3 id="04-camera">04 - Camera<a class="anchor" href="#04-camera" aria-hidden="true">#</a></h3>
 <p>A free-fly camera with mouse look and WASD movement, derived from the LearnOpenGL camera lesson. The scene is a ground plane and nine cubes, each with its own model matrix. Bindings are reapplied per mesh because vertex and index buffers differ; the pipeline stays put. Input state is latched in <code>event_cb</code> because sokol has no key polling.</p>
@@ -581,7 +581,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program scene vs fs
-</code></pre><p class="example-foot">Source: <code>examples/04_camera/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/04_camera/main.c">main.c</a> &middot; <a href="examples/04_camera/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="05-basic-lighting">05 - Basic Lighting<a class="anchor" href="#05-basic-lighting" aria-hidden="true">#</a></h3>
 <p>A sphere and a plane lit by a moving point light, with Blinn-Phong specular and inverse-square-ish attenuation. The light itself is a small cube drawn with the same shader and an emissive flag. The important detail is the normal matrix: <code>transpose(inverse(model))</code>, computed on the CPU and passed as a <code>mat4</code>.</p>
 <details class="example" id="example-05_lighting"><summary><span class="example-num">05</span><span class="example-title">Basic Lighting</span><span class="example-blurb">Blinn-Phong per fragment, light cube, attenuation.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-05_lighting-0">main.c</button><button class="tab" data-tab="ex-05_lighting-1">shader.glsl</button></div><pre class="code example-code" id="ex-05_lighting-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -744,7 +744,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program lighting vs fs
-</code></pre><p class="example-foot">Source: <code>examples/05_lighting/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/05_lighting/main.c">main.c</a> &middot; <a href="examples/05_lighting/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="06-lighting-maps">06 - Lighting Maps<a class="anchor" href="#06-lighting-maps" aria-hidden="true">#</a></h3>
 <p>Two textures: a diffuse checker and a procedural specular mask. The fragment shader samples both and scales only the specular term by the mask. This is the sokol version of LearnOpenGL's material maps, minus the model loader. Two views and two samplers are bound in one <code>sg_bindings</code>; the shader desc ties them to the right uniforms.</p>
 <details class="example" id="example-06_lighting_maps"><summary><span class="example-num">06</span><span class="example-title">Lighting Maps</span><span class="example-blurb">Diffuse and specular maps, two texture bindings.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-06_lighting_maps-0">main.c</button><button class="tab" data-tab="ex-06_lighting_maps-1">shader.glsl</button></div><pre class="code example-code" id="ex-06_lighting_maps-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -930,7 +930,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program maps vs fs
-</code></pre><p class="example-foot">Source: <code>examples/06_lighting_maps/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/06_lighting_maps/main.c">main.c</a> &middot; <a href="examples/06_lighting_maps/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="07-multiple-lights">07 - Multiple Lights<a class="anchor" href="#07-multiple-lights" aria-hidden="true">#</a></h3>
 <p>Four colored point lights on a circular path plus a dim directional fill. The light arrays live in one uniform block and are indexed in a loop. std140 rules apply: an array of <code>vec3</code> is padded like <code>vec4</code>, so declare <code>vec4 light_pos[4]</code> and ignore the <code>w</code>. The light markers use the same shaded pipeline; a separate emissive pipeline would be cleaner.</p>
 <details class="example" id="example-07_multiple_lights"><summary><span class="example-num">07</span><span class="example-title">Multiple Lights</span><span class="example-blurb">Four point lights and a directional fill in arrays.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-07_multiple_lights-0">main.c</button><button class="tab" data-tab="ex-07_multiple_lights-1">shader.glsl</button></div><pre class="code example-code" id="ex-07_multiple_lights-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -1109,7 +1109,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program many vs fs
-</code></pre><p class="example-foot">Source: <code>examples/07_multiple_lights/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/07_multiple_lights/main.c">main.c</a> &middot; <a href="examples/07_multiple_lights/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="08-09-10-passes-and-scale">08, 09, 10: passes and scale<a class="anchor" href="#08-09-10-passes-and-scale" aria-hidden="true">#</a></h2>
 <h3 id="08-offscreen-framebuffers">08 - Offscreen Framebuffers<a class="anchor" href="#08-offscreen-framebuffers" aria-hidden="true">#</a></h3>
 <p>The scene renders into an RGBA8 color image and a depth image, then a fullscreen triangle samples that color image and adds chromatic offset, desaturation, vignette, and scanlines. The offscreen target is recreated on resize. This is the template for post-processing: one pass to a texture, one pass to the swapchain.</p>
@@ -1329,7 +1329,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program post post_vs post_fs
-</code></pre><p class="example-foot">Source: <code>examples/08_framebuffers/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/08_framebuffers/main.c">main.c</a> &middot; <a href="examples/08_framebuffers/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="09-skybox-and-ibl">09 - Skybox and IBL<a class="anchor" href="#09-skybox-and-ibl" aria-hidden="true">#</a></h3>
 <p>A procedural cubemap generated face by face in C, used twice: as a skybox (front-face culling, depth writes off, <code>xyww</code> trick) and as a reflection source for a sphere. The cubemap is one image with six slices; the texture view covers all faces. This is the simplest honest demonstration of environment lighting: no convolution, just a mirror.</p>
 <details class="example" id="example-09_skybox"><summary><span class="example-num">09</span><span class="example-title">Skybox and IBL</span><span class="example-blurb">Procedural cubemap, skybox pass, reflection vector.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-09_skybox-0">main.c</button><button class="tab" data-tab="ex-09_skybox-1">shader.glsl</button></div><pre class="code example-code" id="ex-09_skybox-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -1553,7 +1553,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program object obj_vs obj_fs
-</code></pre><p class="example-foot">Source: <code>examples/09_skybox/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/09_skybox/main.c">main.c</a> &middot; <a href="examples/09_skybox/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="10-instancing">10 - Instancing<a class="anchor" href="#10-instancing" aria-hidden="true">#</a></h3>
 <p>2,048 cubes in a golden-angle spiral, one draw call. Per-instance position/scale and color live in a second vertex buffer with <code>SG_VERTEXSTEP_PER_INSTANCE</code>. The vertex shader reads them from fixed attribute locations 4 and 5, which the pipeline layout declares against buffer index 1.</p>
 <details class="example" id="example-10_instancing"><summary><span class="example-num">10</span><span class="example-title">Instancing</span><span class="example-blurb">2,048 cubes with per-instance attributes in one draw.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-10_instancing-0">main.c</button><button class="tab" data-tab="ex-10_instancing-1">shader.glsl</button></div><pre class="code example-code" id="ex-10_instancing-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -1712,7 +1712,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program instanced vs fs
-</code></pre><p class="example-foot">Source: <code>examples/10_instancing/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/10_instancing/main.c">main.c</a> &middot; <a href="examples/10_instancing/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="11-12-shadows-and-surface-detail">11, 12: shadows and surface detail<a class="anchor" href="#11-12-shadows-and-surface-detail" aria-hidden="true">#</a></h2>
 <h3 id="11-shadow-mapping">11 - Shadow Mapping<a class="anchor" href="#11-shadow-mapping" aria-hidden="true">#</a></h3>
 <p>Two passes. First, depth from the light into a 2048x2048 depth image, using an orthographic light projection and front-face culling to reduce acne. Second, the scene samples that depth through a comparison sampler with a 3x3 PCF loop. The light matrix is the same for every object except that the model matrix is folded in for the depth pass.</p>
@@ -1952,7 +1952,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program scene scene_vs scene_fs
-</code></pre><p class="example-foot">Source: <code>examples/11_shadows/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/11_shadows/main.c">main.c</a> &middot; <a href="examples/11_shadows/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="12-normal-mapping">12 - Normal Mapping<a class="anchor" href="#12-normal-mapping" aria-hidden="true">#</a></h3>
 <p>A procedural bump normal map and a TBN basis built from per-vertex tangent, bitangent, and normal. The normal map is encoded in <code>[0,1]</code>, decoded to <code>[-1,1]</code>, scaled by a strength uniform, and transformed into world space. The mesh supplies tangents; the shader never calls <code>dFdx</code> for the basis.</p>
 <details class="example" id="example-12_normal_mapping"><summary><span class="example-num">12</span><span class="example-title">Normal Mapping</span><span class="example-blurb">Tangent space, TBN, procedural normal map.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-12_normal_mapping-0">main.c</button><button class="tab" data-tab="ex-12_normal_mapping-1">shader.glsl</button></div><pre class="code example-code" id="ex-12_normal_mapping-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -2148,7 +2148,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program bump vs fs
-</code></pre><p class="example-foot">Source: <code>examples/12_normal_mapping/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/12_normal_mapping/main.c">main.c</a> &middot; <a href="examples/12_normal_mapping/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="13-14-the-frame-as-a-pipeline-of-images">13, 14: the frame as a pipeline of images<a class="anchor" href="#13-14-the-frame-as-a-pipeline-of-images" aria-hidden="true">#</a></h2>
 <h3 id="13-hdr-and-bloom">13 - HDR and Bloom<a class="anchor" href="#13-hdr-and-bloom" aria-hidden="true">#</a></h3>
 <p>The scene renders to RGBA16F with emissive cubes (values above 1), then a bright pass with a soft knee produces a half-resolution bloom source. Two ping-pong blur passes (horizontal then vertical, twice) widen it, and a composite pass adds bloom, applies ACES, and gamma-encodes to the swapchain. The float target is the point: LDR clipping destroys the highlights bloom needs.</p>
@@ -2466,7 +2466,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program composite fullscreen_vs composite_fs
-</code></pre><p class="example-foot">Source: <code>examples/13_hdr_bloom/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/13_hdr_bloom/main.c">main.c</a> &middot; <a href="examples/13_hdr_bloom/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="14-deferred-shading">14 - Deferred Shading<a class="anchor" href="#14-deferred-shading" aria-hidden="true">#</a></h3>
 <p>The geometry pass writes world position, world normal, and albedo into three RGBA16F targets with one depth buffer. The lighting pass is a fullscreen triangle that reads those three textures, loops over three point lights, and writes the final image. The pipeline declares <code>.color_count = 3</code>; the pass supplies three attachment views. No geometry is submitted in the lighting pass.</p>
 <details class="example" id="example-14_deferred"><summary><span class="example-num">14</span><span class="example-title">Deferred Shading</span><span class="example-blurb">Three G-buffer targets and a fullscreen lighting pass.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-14_deferred-0">main.c</button><button class="tab" data-tab="ex-14_deferred-1">shader.glsl</button></div><pre class="code example-code" id="ex-14_deferred-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -2712,7 +2712,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program light light_vs light_fs
-</code></pre><p class="example-foot">Source: <code>examples/14_deferred/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/14_deferred/main.c">main.c</a> &middot; <a href="examples/14_deferred/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="15-16-materials-and-transparency">15, 16: materials and transparency<a class="anchor" href="#15-16-materials-and-transparency" aria-hidden="true">#</a></h2>
 <h3 id="15-pbr">15 - PBR<a class="anchor" href="#15-pbr" aria-hidden="true">#</a></h3>
 <p>Four spheres with increasing metallic and different roughness, lit by four colored point lights. The shader implements GGX distribution, Smith height-correlated geometry, and Schlick Fresnel, assembled into the Cook-Torrance BRDF. A cheap sky-colored ambient term keeps metals from going black when no environment map is bound. This is direct lighting only; see chapter 11 for the IBL half.</p>
@@ -2914,7 +2914,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program pbr vs fs
-</code></pre><p class="example-foot">Source: <code>examples/15_pbr/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/15_pbr/main.c">main.c</a> &middot; <a href="examples/15_pbr/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h3 id="16-blending-and-transparency">16 - Blending and Transparency<a class="anchor" href="#16-blending-and-transparency" aria-hidden="true">#</a></h3>
 <p>Three pipelines share one shader: opaque, alpha-tested cutout, and transparent. Opaque and cutout write depth; the transparent pipeline does not and uses src-alpha/one-minus-src-alpha blending. Four glass panes are drawn back to front by hand. The checkered foliage uses <code>discard</code> with a cutoff, which is alpha testing, not blending.</p>
 <details class="example" id="example-16_blending"><summary><span class="example-num">16</span><span class="example-title">Blending and Transparency</span><span class="example-blurb">Sorted alpha blend, alpha-tested cutouts.</span><span class="example-built">compiled</span></summary><div class="tabs"><button class="tab is-active" data-tab="ex-16_blending-0">main.c</button><button class="tab" data-tab="ex-16_blending-1">shader.glsl</button></div><pre class="code example-code" id="ex-16_blending-0" data-lang="c"><code><span class="tok-pre">#define SOKOL_IMPL</span>
@@ -3099,7 +3099,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=<span class="tok-num">200809L</span> -O2 \
 @end
 
 @program blend vs fs
-</code></pre><p class="example-foot">Source: <code>examples/16_blending/</code>. Build with <code>python3 build.py</code>.</p></details>
+</code></pre><p class="example-foot">Files: <a href="examples/16_blending/main.c">main.c</a> &middot; <a href="examples/16_blending/shader.glsl">shader.glsl</a> &middot; built by <code>python3 build.py</code>.</p></details>
 <h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
 <p>Each example is a triple. The RTR chapter explains the stage or effect; the LearnOpenGL lesson supplies the canonical algorithm and often the exact constants; the sokol code shows the smallest correct expression of it with explicit state. When the three disagree, the disagreement is usually informative: LearnOpenGL enables state globally and never resets it, RTR describes the ideal behavior, and sokol makes you declare the state per pipeline, which exposes assumptions the GL version hid.</p>
 <h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>

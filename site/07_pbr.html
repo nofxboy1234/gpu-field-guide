@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physically Based Shading &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="active" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Shading</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Physically Based Shading</h1><p class="lede">A BRDF with units, energy conservation, and three microfacet terms that compose into Cook-Torrance.</p><div class="meta"><span><b>Part</b> Shading</span><span><b>Chapter</b> 07</span><span><b>Sources</b> RTR ch. 9; LO PBR Theory, PBR Lighting; sokol example 15</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A physically based shader is a Blinn-Phong shader whose diffuse and specular terms respect units and energy. A material authored once then looks right under any light, instead of needing a hand-tuned constant per scene.</p>
+<h2 id="a-brdf-is-a-ratio-with-units">A BRDF is a ratio with units<a class="anchor" href="#a-brdf-is-a-ratio-with-units" aria-hidden="true">#</a></h2>
+<p>The bidirectional reflectance distribution function, <code>f(l, v)</code>, answers one question: for light arriving from <code>l</code>, how much radiance leaves toward <code>v</code>? The BRDF divides outgoing radiance by incoming irradiance, so its units are inverse steradians. That unit is why you cannot clamp a BRDF to 1: a mirror concentrates light into a narrow cone and exceeds 1 there.</p>
+<p>The reflectance equation integrates it over the hemisphere of incoming directions:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>L_o(v) = ∫ f(l, v) * L_i(l) * (N·l) dl</code></pre></div>
+<p>Real-Time Rendering defines the BRDF in Section 9.3 and imposes two constraints. Helmholtz reciprocity says <code>f(l, v) = f(v, l)</code>. Energy conservation says the directional-hemispherical reflectance, the fraction of incoming energy that leaves in any direction, stays in [0, 1]. A BRDF that violates this makes surfaces too bright, and tone mapping cannot fix it.</p>
+<h2 id="diffuse-the-1-is-not-decoration">Diffuse: the 1/π is not decoration<a class="anchor" href="#diffuse-the-1-is-not-decoration" aria-hidden="true">#</a></h2>
+<p>A perfect diffuse surface scatters equally in all directions, so its BRDF is constant. Energy conservation fixes it:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>f_diffuse = albedo / π</code></pre></div>
+<p>The <code>π</code> comes from integrating the cosine over the hemisphere. Leave it out and the surface reflects π times too much energy. Real-Time Rendering notes that <code>(N·L)</code> belongs to the reflectance equation, not the Lambert BRDF.</p>
+<p>Two conventions are common. Real-Time Rendering folds <code>π</code> into the light sum, writing outgoing radiance as <code>π * f * c_light * (N·L)</code>, so the <code>π</code>s cancel and a Lambert surface under a white light of intensity 1 returns exactly <code>albedo</code>. LearnOpenGL keeps the <code>1/π</code> in the shader and writes <code>kD * albedo / PI</code>. Both are correct. Doing both is a 3.14x darkening bug.</p>
+<h2 id="microfacets-a-distribution-a-shadow-and-a-mirror">Microfacets: a distribution, a shadow, and a mirror<a class="anchor" href="#microfacets-a-distribution-a-shadow-and-a-mirror" aria-hidden="true">#</a></h2>
+<p>Real surfaces are rough below pixel scale. Microfacet theory models them as a heightfield of tiny perfect mirrors and describes the aggregate statistically. Three functions do the work.</p>
+<p><code>D</code> is the normal distribution function, the fraction of microfacets whose normal points along the halfway vector <code>H</code>. GGX, or Trowbridge-Reitz, is the default in film and games; its long tails produce the hazy glow that measured materials show.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>α = roughness²
+D = α² / (π * ((N·H)² * (α² - 1) + 1)²)</code></pre></div>
+<p><code>G</code> is the geometry term, for facets that shadow the light or are masked from the eye. Smith's form is the one that satisfies the theory; Real-Time Rendering recommends the height-correlated version, barely more expensive than the separable one.</p>
+<p><code>F</code> is Fresnel, the fraction of light reflected at a facet. Schlick's approximation needs only <code>F0</code>, the reflectance at normal incidence:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>F(v, h) = F0 + (1 - F0) * (1 - v·h)^5</code></pre></div>
+<p><code>F0</code> splits materials into two families. Dielectrics reflect about 4 percent at normal incidence (water 0.02, plastic and glass 0.04 to 0.05), their <code>F0</code> is nearly colorless, and their diffuse term carries the color. Metals reflect 50 to 100 percent with a tinted <code>F0</code> (iron 0.56, aluminum 0.91, gold about 1.0, 0.78, 0.34 linear). Metals have no diffuse term: light that enters is absorbed by the electron gas instead of scattering back out.</p>
+<p>Roughness enters through <code>α</code>, and the perceptually even mapping is <code>α = roughness²</code>, what Disney popularized and what LearnOpenGL's <code>DistributionGGX</code> computes.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Section 9.7 derives the specular BRDF from an integral over microfacets: only facets whose normal equals <code>H</code> reflect <code>l</code> into <code>v</code>, which collapses the integral into <code>F * G * D / (4 * (N·l) * (N·v))</code>. Section 9.8.2 adds the caveat that single-scatter microfacet models lose energy at high roughness because interreflection between facets is missing, so very rough metals render too dark.</p></div></aside>
+<h2 id="assembling-cook-torrance">Assembling Cook-Torrance<a class="anchor" href="#assembling-cook-torrance" aria-hidden="true">#</a></h2>
+<p>The specular lobe is the product of the three terms over a normalization factor. The full surface response adds the diffuse lobe, weighted by the energy that specular did not take.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>f_spec = (D * G * F) / (4 * (N·L) * (N·V))
+kS     = F
+kD     = (1 - kS) * (1 - metallic)
+f      = kD * albedo / π + f_spec
+L_o   += f * c_light * (N·L)</code></pre></div>
+<p>The <code>kD</code> line is the whole metallic workflow. A dielectric (<code>metallic = 0</code>) keeps a diffuse lobe and a <code>0.04</code> specular. A metal (<code>metallic = 1</code>) loses diffuse and its <code>F0</code> becomes the base color.</p>
+<p><code>F0</code> is authored as <code>mix(vec3(0.04), albedo, metallic)</code>, as LearnOpenGL does. The consequence is that a metal's albedo is its specular color, not its diffuse color.</p>
+<h2 id="the-metallic-workflow-and-what-it-hides">The metallic workflow, and what it hides<a class="anchor" href="#the-metallic-workflow-and-what-it-hides" aria-hidden="true">#</a></h2>
+<p>One base color, one metallic value, one roughness value: that is the entire material, packed into two textures. Base color is sRGB; metallic and roughness share channels; ambient occlusion often takes the third.</p>
+<p>This is a compromise, not physics. Real materials have a complex refractive index and a layered structure; the workflow collapses that into a binary choice plus a tint. It works because most game surfaces are obviously metal or obviously not, and a measured BRDF is too expensive to author.</p>
+<p>The roughness mapping is the other compromise. <code>α = roughness²</code> makes the slider feel linear: 0.5 becomes a visibly medium surface instead of a near mirror. Skip the square and everything looks too glossy in the middle of the slider.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>The PBR lighting shader names its terms exactly: <code>N</code>, <code>V</code>, <code>L</code>, <code>H</code>, <code>F0</code>, <code>NDF</code> for <code>D</code>, <code>G</code>, and <code>kS</code>/<code>kD</code>. It computes <code>H = normalize(V + L)</code>, <code>F = fresnelSchlick(max(dot(H, V), 0), F0)</code>, <code>NDF = DistributionGGX(N, H, roughness)</code>, <code>G = GeometrySmith(N, V, L, roughness)</code>, then <code>specular = NDF * G * F / (4 * max(dot(N,V),0) * max(dot(N,L),0) + 0.0001)</code>. Its geometry function uses Schlick-GGX with <code>k = (roughness + 1)² / 8</code>, a cheap approximation of Smith for direct lighting.</p></div></aside>
+<h2 id="common-mistakes">Common mistakes<a class="anchor" href="#common-mistakes" aria-hidden="true">#</a></h2>
+<ul><li><strong>Two speculars.</strong> Adding an "extra shine" term on top of the BRDF double counts reflection and breaks energy conservation.</li><li><strong>Wrong π.</strong> Dividing by π and also folding π into the light loop makes diffuse 3.14x too dark. Pick a convention.</li><li><strong>sRGB albedo fed to math.</strong> Decode base color textures to linear first, or the material is too bright and desaturated (Chapter 5).</li><li><strong>Roughness used as α.</strong> Without the square, mid roughness looks too glossy and highlights are too sharp.</li><li><strong>Unclamped dot products.</strong> <code>N·V</code> in the denominator can reach zero at grazing angles. Clamp and add an epsilon.</li><li><strong>Diffuse on metals.</strong> Any diffuse contribution with <code>metallic = 1</code> is energy created from nothing.</li><li><strong>A single fixed <code>F0 = 0.04</code> for metals.</strong> It makes gold look like gray plastic.</li></ul>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Uniform blocks want scalars beside vectors</span></div><div class="callout-body"><p>Example 15 (PBR) puts the material factors in one small std140 block and the light in another, so a frame costs two <code>sg_apply_uniforms</code> calls rather than one per value. Remember the layout: <code>float roughness; float metallic;</code> pack into 8 bytes, but <code>vec3 albedo; float roughness;</code> is 16, and a <code>vec3</code> followed by another <code>vec3</code> wastes 8 bytes of padding. Let sokol-shdc generate the <code>_t</code> struct and fill that.</p></div></aside>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the derivation and the constraints: BRDF units, reciprocity, the reflectance integral, the <code>1/π</code>, the microfacet integral, and why Smith plus GGX is the default. LearnOpenGL supplies the shader: exact function names, the Schlick-GGX approximation, the <code>F0</code> mix, and the <code>kS</code>/<code>kD</code> split that makes the metallic workflow legible. Sokol supplies the plumbing: one pipeline, one uniform block with a generated layout, textures bound as view plus sampler pairs, and no per-value API calls. Example 15 is the whole thing in a page of C and one shader file.</p>
+<p>The interesting disagreement is <code>π</code>: LearnOpenGL keeps it in the shader, Real-Time Rendering cancels it against the light sum, and knowing which convention a shader uses separates a correct material from a mysteriously dark one.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A PBR shader is three functions and a budget: <code>D</code> counts facets pointing the right way, <code>G</code> counts the visible ones, <code>F</code> says how much each reflects, and <code>kD = (1 - F)(1 - metallic)</code> keeps diffuse plus specular from adding up to more light than arrived.</p>
+      <div class="prevnext"><a href="06_shading_lights.html"><span>Previous</span>Shading Models and Lights</a><a class="next" href="08_texturing.html"><span>Next</span>Texturing</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#a-brdf-is-a-ratio-with-units">A BRDF is a ratio with units</a><a href="#diffuse-the-1-is-not-decoration">Diffuse: the 1/π is not decoration</a><a href="#microfacets-a-distribution-a-shadow-and-a-mirror">Microfacets: a distribution, a shadow, and a mirror</a><a href="#assembling-cook-torrance">Assembling Cook-Torrance</a><a href="#the-metallic-workflow-and-what-it-hides">The metallic workflow, and what it hides</a><a href="#common-mistakes">Common mistakes</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

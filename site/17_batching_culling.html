@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batching, Instancing, Culling, and LOD &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="active" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Performance</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Batching, Instancing, Culling, and LOD</h1><p class="lede">Cut CPU draw overhead and GPU vertex work with batching, instancing, culling, LOD, and indirect draws.</p><div class="meta"><span><b>Part</b> Performance</span><span><b>Chapter</b> 17</span><span><b>Sources</b> RTR ch. 18-19; LO Instancing; sokol instancing and indirect draws</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>Every draw call costs CPU time before the GPU sees a vertex, and every triangle costs vertex and raster work even if hidden. Batching and instancing reduce calls. Frustum, backface, and occlusion culling remove hidden geometry. LOD and impostors cheapen what remains. Climb that ladder until the frame fits.</p>
+<h2 id="a-draw-call-is-a-tax-the-cpu-pays">A draw call is a tax the CPU pays<a class="anchor" href="#a-draw-call-is-a-tax-the-cpu-pays" aria-hidden="true">#</a></h2>
+<p>A draw call is not one GPU operation. It is a driver call that validates state, patches the command stream, and eventually hands the GPU a packet. The cost is per call, roughly independent of triangle count, which is why many small meshes lose to one large mesh.</p>
+<p>RTR, Chapter 18, cites Wloka's 2003 measurement: drawing two triangles per batch reached about 1/375 of the GPU's peak triangle rate, and the break-even point where the API stopped dominating was around 130 triangles per object. By 2006 that breakpoint was about 510 triangles. In 2003 the advice was 300 draw calls per frame; by 2012 one team's ceiling was 16,000.</p>
+<p>State changes sit on top of that. RTR quotes an approximate 2014 NVIDIA OpenGL ordering: render target switch around 60k per second, shader program around 300k, blend mode next, texture bindings around 1.5M, then vertex format, uniform buffer bindings, vertex bindings, and uniform updates around 10M. The numbers are old; the order still holds. Sorting objects by state, called batching, is the direct response.</p>
+<h2 id="batching-and-instancing-make-fewer-calls">Batching and instancing make fewer calls<a class="anchor" href="#batching-and-instancing-make-fewer-calls" aria-hidden="true">#</a></h2>
+<p>Static batching merges meshes that share a material and state into one vertex and index buffer. You pay one draw call for the group and the CPU manages fewer objects. The cost is culling precision: one bounding volume covers the batch, so if any part is visible the whole batch is drawn. RTR suggests storing an object ID per vertex if you need to identify pieces later.</p>
+<p>Instancing is the better answer when a mesh repeats: one copy of the vertex data, one draw call, and a second stream holding a matrix, a color, or an animation phase per instance.</p>
+<p>LearnOpenGL starts with <code>glDrawArraysInstanced(GL_TRIANGLES, 0, 6, 100)</code> and indexes a uniform array with <code>gl_InstanceID</code>. That hits a uniform size limit quickly, so the real technique is an instanced array: a vertex attribute advanced once per instance rather than once per vertex, configured with <code>glVertexAttribDivisor(2, 1)</code>.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL's key line is <code>glVertexAttribDivisor(2, 1)</code>: divisor 0 advances the attribute per vertex, divisor 1 advances it per instance. That single call converts an ordinary vertex buffer into per-instance data, which is the whole trick behind instanced arrays.</p></div></aside>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx</span></div><div class="callout-body"><p>In sokol the divisor becomes a property of the vertex buffer layout: give the per-instance stream its own <code>.layout.buffers[]</code> entry with <code>.step_func = SG_VERTEXSTEP_PER_INSTANCE</code> and <code>.step_rate = 1</code>, then call <code>sg_draw(base_element, num_elements, num_instances)</code>. There is no per-attribute divisor, so per-vertex and per-instance data must live in separate buffer bindings; example 10 (instancing) wires this up.</p></div></aside>
+<div class="table-wrap"><table><thead><tr><th></th><th>Batching</th><th>Instancing</th></tr></thead><tbody><tr><td>Draw calls</td><td>one per batch</td><td>one per mesh</td></tr><tr><td>Culling</td><td>coarse, whole batch</td><td>per instance possible</td></tr><tr><td>Memory</td><td>one merged copy</td><td>one mesh plus instance data</td></tr><tr><td>Per-object variation</td><td>baked or vertex ID</td><td>full, in the instance stream</td></tr><tr><td>Best for</td><td>static scenery, same material</td><td>repeated props, foliage, crowds</td></tr></tbody></table></div>
+<h2 id="culling-throws-work-away-before-the-gpu-sees-it">Culling throws work away before the GPU sees it<a class="anchor" href="#culling-throws-work-away-before-the-gpu-sees-it" aria-hidden="true">#</a></h2>
+<p>Backface culling is the cheapest test and the easiest to get wrong. A triangle is backfacing when its screen-space winding flips, or when the dot product of its normal and the vector to the eye is negative. It removes roughly half of a closed mesh, but almost nothing from an interior wall. A mirroring transform with negative scale flips the winding, so a working cull mode starts removing the wrong faces.</p>
+<p>LearnOpenGL explains the rule: counter-clockwise is front-facing by default, <code>glCullFace(GL_BACK)</code> is the default mode, and <code>glFrontFace</code> changes the convention. sokol bakes the decision into the pipeline as <code>.cull_mode</code> and <code>.face_winding</code>, but its default winding is clockwise, so a port from LearnOpenGL needs <code>SG_FACEWINDING_CCW</code>.</p>
+<p>Frustum culling tests a bounding volume against six planes. For a sphere, take the signed distance to each plane; if it is less than minus the radius for any plane, skip the sphere. For an AABB, test the positive vertex, the corner farthest along the plane normal. A BVH pays off because a node fully inside the frustum lets you skip its whole subtree.</p>
+<p>Occlusion culling asks whether an object is hidden behind other geometry. A hardware occlusion query rasterizes a bounding box against the depth buffer and returns a sample count without writing color or depth. It is asynchronous, with latency spanning hundreds or thousands of triangles, so issue it early and read it a frame later. Conditional draws let the GPU skip the work without a CPU round trip.</p>
+<p>Hierarchical Z-buffering generalizes the idea: build a depth pyramid whose coarse levels store the farthest depth in each region, then test a projected box against the coarsest level that covers it. RTR describes using the previous frame's depth, reprojected, because reading current depth stalls the pipeline. That makes the test non-conservative under fast camera motion, which shows up as late popping.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Chapter 19 frames culling as a search for the potentially visible set, a conservative prediction of what can contribute. It also warns that culling only pays when something is actually hidden: if everything is visible, every test is pure cost.</p></div></aside>
+<p>sokol_gfx has no occlusion query object. Portable sokol code culls on the CPU and draws the survivors; GPU-driven occlusion needs compute, which the GL backend lacks.</p>
+<h2 id="lod-and-impostors-spend-pixels-instead-of-triangles">LOD and impostors spend pixels instead of triangles<a class="anchor" href="#lod-and-impostors-spend-pixels-instead-of-triangles" aria-hidden="true">#</a></h2>
+<p>A level of detail is a cheaper representation used when an object covers fewer pixels. RTR splits the problem into generation, selection, and switching. Generation is offline simplification: an edge collapse removes one vertex, three edges, and two triangles, and a closed mesh has about twice as many faces as vertices. Selection usually uses projected screen area, because distance ignores field of view and object size.</p>
+<p>Switching is where quality is won or lost. A hard switch pops. Hysteresis, a different threshold for increasing and decreasing detail, stops flicker near a boundary.</p>
+<p>The extreme case is an impostor: a billboard with a pre-rendered image. It costs two triangles and one texture fetch, and loses the silhouette first. RTR shows a 1.5 million triangle model reduced to 1,100 triangles plus relief-mapped detail, which works because shading hides the simplification better than the outline does.</p>
+<p>Sorting interacts with all of this. Draw opaque objects front to back so early-z rejects hidden fragments, transparent objects back to front for correct blending. A pure state sort and a pure depth sort conflict, so most engines sort by state, then by depth within each group.</p>
+<h2 id="gpu-driven-drawing-moves-the-decision-onto-the-gpu">GPU-driven drawing moves the decision onto the GPU<a class="anchor" href="#gpu-driven-drawing-moves-the-decision-onto-the-gpu" aria-hidden="true">#</a></h2>
+<p>The frontier is to stop asking the CPU which meshes to draw. A compute shader tests clusters or triangles against the frustum and depth pyramid, compacts the survivors into a buffer, and writes draw arguments into an indirect buffer. The GPU consumes those arguments without a round trip.</p>
+<p>sokol exposes <code>sg_draw_indirect(buffer, offset)</code>, and buffers created with <code>.usage.indirect_buffer</code> can be filled by a compute pass. The important limit: one call reads exactly one set of arguments, because sokol does not support multi-draw-indirect. You can cull on the GPU, but you still issue one indirect call per draw. On the GL backend there is no compute at all, so check <code>sg_query_features().compute</code> before designing around it.</p>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>CPU main thread pegged, GPU idle</td><td>draw call and state overhead</td><td>batch by state, instance repeats</td></tr><tr><td>Frame time flat as triangles drop, rises with object count</td><td>per-object CPU cost</td><td>merge static meshes, cut object count</td></tr><tr><td>Culling changes nothing</td><td>everything visible or bounds too coarse</td><td>hierarchical BVH, cluster-level tests</td></tr><tr><td>Objects pop in at screen edges</td><td>LOD switch with no hysteresis</td><td>hysteresis, blend, dither</td></tr><tr><td>Enabling occlusion culling makes it slower</td><td>queries spent on visible objects</td><td>query likely occluders, reproject last frame</td></tr></tbody></table></div>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>RTR supplies the cost model and the caution. Chapter 18 explains why API and state costs are CPU-side driver work, and Chapter 19 covers the culling hierarchy from backface to occlusion to LOD. Neither promises a free win: a test that never rejects anything is a loss.</p>
+<p>LearnOpenGL supplies working GL code for two pieces: face culling by winding order, and instancing with <code>glDrawArraysInstanced</code> plus <code>glVertexAttribDivisor</code>. It does not cover frustum culling, occlusion queries, or LOD, so those come from RTR and your scene structure.</p>
+<p>sokol expresses the same ideas through pipeline and layout objects. Cull mode and winding are pipeline fields, instancing is a buffer step function, and indirect draws are a usage flag plus one call. What changed from GL: no global enable for culling, no per-attribute divisor, and no multi-draw-indirect, so a Vulkan-style GPU-driven design needs a different shape.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Make fewer calls, then submit fewer triangles, then make each remaining triangle cheaper. In that order, and measure after each step, because culling and batching both trade one cost for another.</p>
+      <div class="prevnext"><a href="16_deferred_tiled.html"><span>Previous</span>Deferred, Tiled, and Clustered Shading</a><a class="next" href="18_memory_compression.html"><span>Next</span>Memory, Textures, and Compression</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#a-draw-call-is-a-tax-the-cpu-pays">A draw call is a tax the CPU pays</a><a href="#batching-and-instancing-make-fewer-calls">Batching and instancing make fewer calls</a><a href="#culling-throws-work-away-before-the-gpu-sees-it">Culling throws work away before the GPU sees it</a><a href="#lod-and-impostors-spend-pixels-instead-of-triangles">LOD and impostors spend pixels instead of triangles</a><a href="#gpu-driven-drawing-moves-the-decision-onto-the-gpu">GPU-driven drawing moves the decision onto the GPU</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadows &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="active" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Shading</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Shadows</h1><p class="lede">Shadow maps are depth from the light, plus bias, filtering, and cascades to make them usable.</p><div class="meta"><span><b>Part</b> Shading</span><span><b>Chapter</b> 10</span><span><b>Sources</b> RTR ch. 7; LO Shadow Mapping, Point Shadows; sokol example 11</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A shadow map is a depth buffer rendered from the light's point of view. For every visible fragment you ask whether the light saw something closer.</p>
+<h2 id="a-shadow-map-is-depth-from-the-light">A shadow map is depth from the light<a class="anchor" href="#a-shadow-map-is-depth-from-the-light" aria-hidden="true">#</a></h2>
+<p>Render the scene twice. The first pass uses a camera at the light and writes only depth. The second uses the real camera, projects each fragment into the light's space, and compares depths. If the fragment is farther than the stored value, something occluded it.</p>
+<p>Real-Time Rendering credits Williams 1978: whatever the light sees is lit, everything else is in shadow. The first pass needs no lighting, texturing, or color writes. The second needs the light-space transform, called <code>T</code> in the book and <code>lightSpaceMatrix</code> in LearnOpenGL.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>lightSpaceMatrix = lightProjection * lightView
+shadowCoord      = lightSpaceMatrix * worldPos
+shadowCoord.xyz /= shadowCoord.w</code></pre></div>
+<p>A directional light uses an orthographic projection sized to the scene. A spotlight uses a perspective projection matching its cone; a point light needs six views or a cube map.</p>
+<p>LearnOpenGL builds the directional case with <code>glm::ortho(-10, 10, -10, 10, near, far)</code> and <code>glm::lookAt(lightPos, target, up)</code>, renders a depth-only framebuffer at 1024x1024, and changes the viewport. Forget the viewport and shadows are subtly wrong.</p>
+<h2 id="bias-is-the-price-of-point-sampling">Bias is the price of point sampling<a class="anchor" href="#bias-is-the-price-of-point-sampling" aria-hidden="true">#</a></h2>
+<p>The stored depth is one sample per texel but represents an area, the receiver is sampled at a different position, and precision differs between passes. All three make a surface compare as farther than itself, so it shadows itself in stripes: shadow acne.</p>
+<p>The fix is a bias subtracted from the receiver's depth. A constant bias fails at grazing angles, where the depth error grows, so slope-scaled bias grows with the tangent of the surface-light angle. Real-Time Rendering notes that a surface facing the light gets no slope-scaled bias at all, so a small constant bias is still needed.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>bias  = max(maxBias * (1 - N·L), minBias)
+shadow = (receiverDepth - bias &gt; closestDepth) ? 0 : 1</code></pre></div>
+<p>Too much bias causes peter-panning: contact shadows vanish and the object floats. Alternatives are normal-offset bias, which moves the receiver along its normal with the light angle, and rendering back faces so the stored depth is the far side. Back faces work for closed meshes, not thin or two-sided geometry.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Section 7.4 lists the two aliasing sources: perspective aliasing, where one shadow texel covers many screen pixels in the foreground, and projective aliasing, where a surface nearly edge-on to the light stretches each texel. Bias trades acne against peter-panning; it does not fix either alias. Filtering and resolution changes address those.</p></div></aside>
+<h2 id="pcf-filters-the-test-not-the-depth">PCF filters the test, not the depth<a class="anchor" href="#pcf-filters-the-test-not-the-depth" aria-hidden="true">#</a></h2>
+<p>A single comparison gives a hard edge. Percentage-closer filtering averages several comparisons around the sample, producing a penumbra. The name is literal: the percentage of nearby samples that pass.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>float shadow = 0.0;
+for (int x = -1; x &lt;= 1; ++x)
+  for (int y = -1; y &lt;= 1; ++y)
+    shadow += (compare(uv + vec2(x,y) * texelSize) ? 1.0 : 0.0);
+shadow /= 9.0;</code></pre></div>
+<p>A 3x3 kernel costs nine taps. Wider kernels soften more but band, so rotate the kernel per pixel or use a Poisson disk. Comparison samplers do a 2x2 bilinear comparison in one instruction, cheaper and smoother than four manual taps.</p>
+<p>PCF is not physical: penumbra width is constant, so a box on the floor has the same soft edge as one on a table. Percentage-closer soft shadows estimate blocker distance and shrink the kernel near contact, at the cost of a search pass.</p>
+<h2 id="spend-resolution-where-the-eye-is">Spend resolution where the eye is<a class="anchor" href="#spend-resolution-where-the-eye-is" aria-hidden="true">#</a></h2>
+<p>Shadow quality is a ratio: texel world size is the light's covered area divided by map resolution. A 2048x2048 map over 10 meters gives about 5 mm per texel; over 100 meters it gives 5 cm and the edge looks chunky. Raising resolution forever costs memory and depth-pass time.</p>
+<p>Cascaded shadow maps slice the view frustum along the view direction and give each slice a tight light frustum at the same resolution. The near slice covers a small area at high density; the far slice covers a large area at low density, matching how perspective compresses distant detail. Real-Time Rendering describes logarithmic partitioning, where each slice has the same far-to-near ratio:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>r = (far / near)^(1 / numCascades)</code></pre></div>
+<p>CSM's other half is stability. If the light frustum follows the camera, edges shimmer as texels slide across the world. Snap it to whole texel increments in light space, and blend adjacent cascades over a band.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>The shadow mapping page does both passes explicitly: bind the depth framebuffer, clear depth, render with a <code>simpleDepthShader</code> that only multiplies by <code>lightSpaceMatrix</code>, then bind the default framebuffer and render with the test. Its fragment shader compares <code>currentDepth</code> against <code>texture(depthMap, projCoords.xy).r</code>, applies a bias scaled by <code>1 - dot(normal, lightDir)</code>, and returns 0 or 1. The point-shadows page repeats it with a cube map and a geometry shader that writes <code>gl_Layer</code> for all six faces at once.</p></div></aside>
+<h2 id="point-lights-contact-and-the-choices-left">Point lights, contact, and the choices left<a class="anchor" href="#point-lights-contact-and-the-choices-left" aria-hidden="true">#</a></h2>
+<p>A point light shadow is six 90-degree perspective views. LearnOpenGL renders all six cube faces in one pass with a geometry shader, which is one draw and six depth images of bandwidth. The problems are face seams, and cube maps usually want nearest filtering, so PCF needs manual taps. Real-Time Rendering describes packing the faces into an atlas.</p>
+<p>Contact shadows patch the place shadow maps fail worst: the dark line where an object meets the floor. March a short ray in the depth buffer toward the light and test for occlusion.</p>
+<p>Only casters need to be in the light frustum; only camera-visible receivers bound how tight it can be. Tight near and far planes improve depth precision as much as any bias tweak. Static lights can render once and reuse the map; only moving casters need a refresh.</p>
+<div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td>Acne, stripes</td><td>depth precision and area sampling</td><td>slope-scaled bias, normal offset</td></tr><tr><td>Peter-panning</td><td>bias too large</td><td>smaller bias, normal offset</td></tr><tr><td>Blocky edges</td><td>low texel density</td><td>higher resolution, CSM, PCF</td></tr><tr><td>Shimmering edges</td><td>frustum moves with camera</td><td>texel snapping, stable splits</td></tr><tr><td>Cascade seam</td><td>abrupt split or resolution change</td><td>blend band between cascades</td></tr><tr><td>Cube seam</td><td>face edges and filtering</td><td>clamp wrap, atlas with padding</td></tr><tr><td>Missing thin shadows</td><td>back-face or culling choice</td><td>render both faces, or front faces</td></tr><tr><td>Light leak</td><td>bias pushes past a thin occluder</td><td>reduce bias, use back faces</td></tr></tbody></table></div>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>A shadow pass is just a pass with one attachment</span></div><div class="callout-body"><p>Example 11 (shadow mapping) creates a depth image, makes one view as the pass's depth-stencil attachment and another as a sampled texture, then runs a pipeline with no color attachments and <code>.depth = { .compare = SG_COMPAREFUNC_LESS_EQUAL, .write_enabled = true }</code>. <code>sg_apply_viewport(0, 0, shadowSize, shadowSize, true)</code> sets the map resolution before the pass's draw. For the lookup, create an <code>sg_sampler</code> with <code>.compare = SG_COMPAREFUNC_LESS_EQUAL</code> and declare the texture as a shadow sampler, <code>sampler2DShadow</code>, sampled with <code>vec3(uv, referenceDepth)</code>; the comparison happens in the sampler, so the shader receives filtered visibility instead of raw depth.</p></div></aside>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the model and failure analysis: the two-pass definition, perspective and projective aliasing, slope-scaled and normal-offset bias, PCF as an area approximation, cascade partitioning, and the artifacts. LearnOpenGL supplies the recipe: a depth-only framebuffer, <code>lightSpaceMatrix</code>, the shader comparison, the bias formula, and the cube-map variant. Sokol supplies the object model: a pass with a depth attachment view, a pipeline with baked depth state, an explicit viewport, and a sampler whose compare mode replaces the manual test.</p>
+<p>The last difference is the one to internalize. LearnOpenGL compares depths in shader code; sokol hands the comparison to the texture unit, which bilinearly filters the result for free. The rest is identical, down to the bias.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A shadow map answers "did the light see this point?" with one depth sample per texel, and every artifact comes from treating that sample as if it covered no area. Bias, PCF, and cascades are three ways of paying for that lie.</p>
+      <div class="prevnext"><a href="09_normal_parallax.html"><span>Previous</span>Normals, Bump, and Parallax</a><a class="next" href="11_ibl.html"><span>Next</span>Image-Based Lighting</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#a-shadow-map-is-depth-from-the-light">A shadow map is depth from the light</a><a href="#bias-is-the-price-of-point-sampling">Bias is the price of point sampling</a><a href="#pcf-filters-the-test-not-the-depth">PCF filters the test, not the depth</a><a href="#spend-resolution-where-the-eye-is">Spend resolution where the eye is</a><a href="#point-lights-contact-and-the-choices-left">Point lights, contact, and the choices left</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

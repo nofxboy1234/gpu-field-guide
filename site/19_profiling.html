@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profiling and the Optimization Playbook &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="active" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Performance</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Profiling and the Optimization Playbook</h1><p class="lede">Measure in milliseconds, find the bound stage, capture a frame, then fix the biggest cost first.</p><div class="meta"><span><b>Part</b> Performance</span><span><b>Chapter</b> 19</span><span><b>Sources</b> RTR ch. 18-19; LO In-Practice Debugging; sokol_gfx_imgui and sapp timing</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>Optimization starts with a measurement, not an idea. Decide whether the CPU or the GPU is limiting the frame, capture a frame to see which pass costs what, and fix the largest cost first. Then keep the measurement so the next change does not silently undo the last one.</p>
+<h2 id="measure-in-milliseconds-not-frames-per-second">Measure in milliseconds, not frames per second<a class="anchor" href="#measure-in-milliseconds-not-frames-per-second" aria-hidden="true">#</a></h2>
+<p>FPS is a reciprocal, so averaging it lies. RTR's example: frame rates of 50, 50, and 20 average to 40 FPS, but the frame times are 20, 20, and 50 ms, which average to 30 ms, or 33.3 FPS. Convert to milliseconds as soon as you record anything.</p>
+<p>Measure the whole frame with vsync off, or the display refresh becomes your measurement floor. Keep the window size fixed, because a resized window changes both fill cost and the scene's LOD choices. Run long enough to see a steady state, and report a percentile, not a single best frame, because hitches matter more than the mean.</p>
+<p><code>sokol_time</code> gives you <code>stm_laptime</code> around a CPU section. For the frame, <code>sapp_frame_duration()</code> returns a smoothed duration in seconds, and <code>sapp_frame_duration_unfiltered()</code> gives the raw value when you want the jitter. Print both as milliseconds and you have a permanent, cheap instrument.</p>
+<h2 id="find-out-which-processor-is-waiting">Find out which processor is waiting<a class="anchor" href="#find-out-which-processor-is-waiting" aria-hidden="true">#</a></h2>
+<p>The fastest test is to remove work and see what happens. Halve the resolution: if frame time drops a lot, you are pixel-bound. Double the vertex count with no visual change: if frame time rises, you are geometry-bound. Simplify the fragment shader to a constant color: if time drops, you were shader-bound. RTR lays out this family of tests per pipeline stage, and the logic is always the same: change one stage's workload and watch the total.</p>
+<p>For the CPU, run with a null driver if the API has one, or simply comment out draws. If the frame does not get faster, the CPU is already the limit. For the GPU, lower the clock if you can, or scale internal resolution. A useful signal is a large gap between CPU frame time and GPU frame time: one processor is waiting on the other.</p>
+<p>Watch for synchronization that looks like slowness. Reading back a buffer or query result stalls the pipeline, and one readback can cost more than the pass it measures. RTR notes that CPU framebuffer access flushes the pipeline; the same is true of <code>glFinish</code> and of mapping a buffer the GPU still writes.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Chapter 18's method is controlled subtraction: change the workload of one stage, keep the others fixed, and see whether total time moves. Chapter 19 adds that there is always a bottleneck, and it moves during a frame, so a single number is a summary, not the truth.</p></div></aside>
+<h2 id="capture-a-frame-before-you-change-a-line">Capture a frame before you change a line<a class="anchor" href="#capture-a-frame-before-you-change-a-line" aria-hidden="true">#</a></h2>
+<p>A frame capture shows every draw, its state, its resources, and its duration. RTR lists the usual suspects: RenderDoc for Vulkan, D3D, and OpenGL; NVIDIA Nsight; Microsoft PIX for D3D12; AMD's Radeon GPU Profiler; Intel GPA; Xcode Instruments with Metal System Trace on Apple platforms.</p>
+<p>The workflow is the same everywhere. Capture one frame at a known camera position, sort the event list by duration, and look at the top three passes, not the top thirty. Inspect the pipeline state of the worst draw: blend mode, target format, shader, textures. Then change one thing and capture again.</p>
+<p>Label your passes. sokol's <code>sg_push_debug_group("Shadow pass")</code> and <code>sg_pop_debug_group()</code> bracket a section so the capture shows names instead of anonymous draws where the backend supports it, and <code>sokol_gfx_imgui.h</code> gives you a capture UI over the same <code>sg_*</code> call stream if you want something in-app.</p>
+<p>When the problem is correctness rather than speed, the same tools apply.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL's <code>glCheckError</code> macro loops <code>glGetError</code> until <code>GL_NO_ERROR</code> and prints file and line, turning a silent black screen into a location. Its debug-output callback adds source, type, and severity.</p></div></aside>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx</span></div><div class="callout-body"><p>sokol has no <code>glGetError</code>. Every resource and pipeline desc goes through a validation layer, and violations are logged through your <code>slog_func</code> instead of being stored in a global error flag. The practical change is that you fix the call site rather than polling after it, and an immutable pipeline catches most illegal state combinations at creation time.</p></div></aside>
+<h2 id="gpu-timers-occupancy-and-overdraw">GPU timers, occupancy, and overdraw<a class="anchor" href="#gpu-timers-occupancy-and-overdraw" aria-hidden="true">#</a></h2>
+<p>GPU timestamp queries tell you how long a pass took on the GPU. They are not free: the results arrive later, and a naive readback every frame serializes CPU and GPU. Query a few passes, not every draw, and read the results a frame or two behind.</p>
+<p>Occupancy is how many threads the GPU can keep in flight. Register pressure is the usual limiter: a shader that uses many registers allows fewer resident threads, and latency hiding gets worse. Small triangles make it worse again, because a 2×2 quad may be mostly outside the triangle while all four fragments run the shader.</p>
+<p>Overdraw is the other silent cost. Render the scene with depth testing off and additive blending using a color of 1/255, then read the result: each surface increments the pixel by one level, so the image shows depth complexity, capped at 255. RTR describes exactly this trick. Bright areas are where you are shading fragments that get thrown away.</p>
+<p>Also check the format of your targets. A post-process chain that reads and writes RGBA16F at 4K moves about 133 MB per pass, near 8 GB/s at 60 Hz. Two such passes are already a bandwidth budget.</p>
+<h2 id="the-fix-ladder">The fix ladder<a class="anchor" href="#the-fix-ladder" aria-hidden="true">#</a></h2>
+<p>Work down this list, because the top items usually pay back the most:</p>
+<ol><li>Cut draw calls and state changes: batch by state, instance repeats, merge static meshes.</li><li>Cut submitted geometry: frustum and occlusion culling, then LOD and impostors.</li><li>Cut fill: sort opaque front to back, avoid overdraw, shrink render targets.</li><li>Cut shader cost: fewer textures, fewer instructions, lower precision where it is safe.</li><li>Cut synchronization: no per-frame readbacks, no <code>glFinish</code>, async queries.</li><li>Cut resolution: render at 80 percent and upscale, or run expensive effects at half rate.</li></ol>
+<p>Half-rate effects are the standard lever for SSAO, bloom, and particles. The cost is quality at edges, which a bilateral upsample or a composite pass hides well.</p>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>CPU time high, GPU idle</td><td>draw calls and state changes</td><td>batch, instance, fewer passes</td></tr><tr><td>Frame time scales with resolution</td><td>fill rate or shader cost</td><td>half-res effects, cheaper shaders, less overdraw</td></tr><tr><td>Frame time scales with lights</td><td>per-pixel light loop</td><td>tiled or clustered light lists</td></tr><tr><td>GPU busy but timers show gaps</td><td>synchronization or readback</td><td>remove stalls, defer query reads</td></tr><tr><td>Stutter with a good average</td><td>allocations, shader compile, GC</td><td>preallocate, warm up pipelines, pool</td></tr><tr><td>Lower FPS only when close to geometry</td><td>overdraw, no LOD</td><td>front-to-back sort, LOD, occlusion</td></tr><tr><td>Shader change barely helps</td><td>bound elsewhere</td><td>re-measure before rewriting</td></tr></tbody></table></div>
+<h2 id="regression-testing-is-part-of-the-feature">Regression testing is part of the feature<a class="anchor" href="#regression-testing-is-part-of-the-feature" aria-hidden="true">#</a></h2>
+<p>A performance fix without a test is a temporary fix. Keep a fixed scene, a fixed camera path, and a recorded input sequence. Record frame time in milliseconds, per pass if you can, and compare against a stored baseline with a tolerance instead of an exact number.</p>
+<p>Run the benchmark in a release build with the validation layer off, because sokol's validation and a GL debug context both cost time. Warm up for a few hundred frames so shader compilation and allocation settle. Capture on the same GPU and driver, and note the clock behavior, since boost and power management make the same code run at different speeds on different days.</p>
+<p>Tools help here too. RenderDoc can replay a capture deterministically, and vendor counters can be recorded as a series. The point is not a perfect number. It is to notice the day a change costs 2 ms.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>RTR gives you the method: isolate the bottleneck by controlled subtraction, measure in milliseconds, and treat the frame as a pipeline whose bottleneck moves. It also warns that clocks and counters are noisy, so one machine's benchmark is not a law.</p>
+<p>LearnOpenGL gives you the debugging habits: poll every error flag, wrap the check so it names a file and line, and use debug output when the driver can explain the call. A debug context is slower, so it does not belong in a benchmark.</p>
+<p>sokol replaces the error-flag culture with validation at creation and logging through <code>slog_func</code>. There is no global state to poll and no code to forget. You get an API that rejects an illegal pipeline when you build it, a capture UI for the call stream, and timing from <code>sapp_frame_duration()</code> and <code>sokol_time</code>. Keep LearnOpenGL's discipline of checking early; only the mechanism changes.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Measure first, fix the largest cost, and measure again. Every optimization you do not verify is a rumor, and every pass you add is a new bill someone has to pay.</p>
+      <div class="prevnext"><a href="18_memory_compression.html"><span>Previous</span>Memory, Textures, and Compression</a><a class="next" href="20_sokol.html"><span>Next</span>Sokol in One Sitting</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#measure-in-milliseconds-not-frames-per-second">Measure in milliseconds, not frames per second</a><a href="#find-out-which-processor-is-waiting">Find out which processor is waiting</a><a href="#capture-a-frame-before-you-change-a-line">Capture a frame before you change a line</a><a href="#gpu-timers-occupancy-and-overdraw">GPU timers, occupancy, and overdraw</a><a href="#the-fix-ladder">The fix ladder</a><a href="#regression-testing-is-part-of-the-feature">Regression testing is part of the feature</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

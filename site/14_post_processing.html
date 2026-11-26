@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Processing &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="active" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">The Frame</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Post-Processing</h1><p class="lede">Everything after the scene is one fullscreen pass after another; order, resolution, and precision decide the look.</p><div class="meta"><span><b>Part</b> The Frame</span><span><b>Chapter</b> 14</span><span><b>Sources</b> RTR ch. 12; LO Framebuffers, Bloom; sokol attachment views, example 08</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>Post-processing is the pattern of rendering the scene to a texture, then drawing a screen-filling primitive that samples it. Once you have that, every lens effect, blur, and color operation is the same pass with a different shader. The craft is in the order, the resolution, and the precision, not in the geometry.</p>
+<h2 id="the-pattern-is-always-the-same">The pattern is always the same<a class="anchor" href="#the-pattern-is-always-the-same" aria-hidden="true">#</a></h2>
+<p>Render the scene into an offscreen color target. Then start a new pass that writes to the swapchain, bind the scene texture, draw a screen-filling primitive, and sample it. The pixel shader runs once per output pixel, which is exactly what an image filter needs.</p>
+<p>Real-Time Rendering describes this as the core of image processing on the GPU, and notes that a frame can contain dozens of such passes. Each pass reads one or more textures and writes one target. Depth is usually not needed, so the pass has no depth attachment and no depth test.</p>
+<p>Two details keep it clean. First, clamp the sampler at the edges, or the blur kernel reads garbage outside the image. Second, be explicit about color space: effects that model light belong in linear, encoding belongs at the very end.</p>
+<h2 id="a-triangle-beats-a-quad">A triangle beats a quad<a class="anchor" href="#a-triangle-beats-a-quad" aria-hidden="true">#</a></h2>
+<p>A fullscreen quad is two triangles with a diagonal seam. The seam is usually invisible, but it can show up in shaders that use screen-space derivatives near the diagonal. A single oversized triangle avoids it entirely.</p>
+<p>Put the vertices at <code>(-1,-1)</code>, <code>(3,-1)</code>, and <code>(-1,3)</code> in clip space. The triangle covers the screen and extends beyond it; the rasterizer clips the excess. Texture coordinates run from 0 to 2, and the parts outside <code>[0,1]</code> are clipped away. No vertex buffer is needed if the shader derives the position from the vertex index.</p>
+<p>Real-Time Rendering cites a roughly 10% speedup for a single triangle over a quad on AMD GCN, attributed to better cache coherence. The exact number is hardware-specific, but the shape is right: one primitive, no diagonal, better cache behavior.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>The book treats these passes as reconstructions from one view, not simulations. A single frame lacks the samples a real lens would collect, so depth of field and motion blur are inferred from depth and motion vectors. That is why they break at silhouettes and disocclusions.</p></div></aside>
+<h2 id="separable-filters-and-half-resolution-pay-off">Separable filters and half resolution pay off<a class="anchor" href="#separable-filters-and-half-resolution-pay-off" aria-hidden="true">#</a></h2>
+<p>A blur needs two passes. A horizontal pass reads the source and writes a temporary, then a vertical pass reads the temporary and writes the destination. You cannot read and write the same texture in one pass, so you alternate between two targets. That is ping-pong.</p>
+<p>Separable filtering changes the cost from <code>d²</code> samples to <code>2d</code>. A 9×9 Gaussian is 81 samples as a 2D kernel and 18 as two 1D passes. Real-Time Rendering gives the general rule and notes that a wider kernel benefits even more.</p>
+<p>Half resolution is the other big lever. Blurring a quarter of the pixels and upscaling with bilinear filtering is four times cheaper and effectively widens the kernel. For bloom, depth of field, and SSAO this is standard, because those effects are low frequency. For a sharp effect like chromatic aberration or grain, stay at full resolution.</p>
+<p>Downsampling also filters. If you halve with a box filter, you are already averaging 2×2, which removes some high frequencies before the blur. Skipping that step and point-sampling every other texel produces flicker on thin bright features.</p>
+<h2 id="order-the-effects-by-what-they-need">Order the effects by what they need<a class="anchor" href="#order-the-effects-by-what-they-need" aria-hidden="true">#</a></h2>
+<p>Depth of field needs the circle of confusion: a signed radius computed from the distance between the pixel's depth and the focus distance. Positive means far field, negative means near field. Gather the neighborhood with a disk or hexagonal kernel, scaled by that radius. Near-field content needs its own layer, or foreground objects will be blurry with razor-sharp silhouettes, because the pixels just behind them are in focus.</p>
+<p>Motion blur needs a velocity per pixel. Reproject the pixel's world position through the previous and current view-projection matrices, subtract the two screen positions, and blur along that vector for a shutter fraction of the frame. Camera-only blur is much cheaper and covers most of the effect. Per-object blur needs a velocity buffer and careful handling of disocclusion.</p>
+<p>Lens flare is a bright-pass plus a radial blur, or a set of screen-space sprites reflected through the screen center. Vignette is a radial multiply. Chromatic aberration offsets the red and blue channels slightly along the radial direction. Film grain adds animated noise, ideally stronger in the midtones than in pure black or white.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>scene (HDR, depth)
+  -&gt; depth of field
+  -&gt; motion blur
+  -&gt; bloom
+  -&gt; tone map
+  -&gt; grade (LUT)
+  -&gt; flare, vignette, chromatic aberration, grain
+  -&gt; dither
+  -&gt; UI</code></pre></div>
+<p>The order is not arbitrary. Depth-dependent effects come first, while depth is still available and the image is still linear. Bloom must come before tone mapping, because it adds light. Grading comes after tone mapping if it is display-referred, before if it is scene-referred. Lens artifacts come after, because they are properties of the camera and the display, not of the scene.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL's framebuffer chapter is the minimal version: create an FBO, attach a color texture, render the scene into it, then bind framebuffer 0 and draw a fullscreen quad that samples the texture. The bloom chapter adds the blur structure: two ping-pong FBOs, a horizontal and a vertical Gaussian pass with five weights, and an additive composite.</p></div></aside>
+<h2 id="dither-the-bands-then-draw-the-ui">Dither the bands, then draw the UI<a class="anchor" href="#dither-the-bands-then-draw-the-ui" aria-hidden="true">#</a></h2>
+<p>An 8-bit gradient has 256 levels. A slow ramp across the screen shows those levels as bands, and tone mapping makes it worse by compressing the top end into fewer codes. Dithering adds a tiny noise signal before quantization so the bands break into a pattern the eye integrates away.</p>
+<p>The amplitude is about one code value, half up and half down. Triangular noise is better than uniform because it avoids the flat noise floor. A blue-noise pattern is better than white noise because it is less visible at the same amplitude. Apply dither after tone mapping and grading, immediately before the value is quantized, and do not dither the UI.</p>
+<p>UI compositing is a separate problem. Draw the UI after every scene effect, in display-referred space, at native resolution. If the UI is drawn into the HDR scene, tone mapping will change its colors, and bloom will make text glow. Render UI textures as sRGB and blend them with premultiplied alpha, or the edges will show dark fringes.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the theory of image processing: the fullscreen pass, separable filters, downsampling, bilateral filtering, depth of field via gather, motion blur via reprojection, and lens effects as post-processes. LearnOpenGL supplies the GL scaffolding: an FBO with a texture attachment, <code>glBindFramebuffer(GL_FRAMEBUFFER, 0)</code> to return to the screen, a quad, and ping-pong FBOs for blur. sokol removes the default framebuffer object entirely.</p>
+<p>In sokol there is nothing to bind at index zero. A pass renders either to the swapchain or to attachment views. The same image can back two views: one color attachment used for writing, one texture view used for reading later.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Passes, views, and no default framebuffer</span></div><div class="callout-body"><p>To render the scene offscreen, begin a pass with <code>.attachments.colors[0]</code> set to a color-attachment view. To composite, begin a pass with <code>.swapchain = sglue_swapchain()</code> and bind the scene's texture view plus a clamp sampler. <code>sg_begin_pass</code> resets viewport and scissor to the full framebuffer, so a half-resolution target needs no viewport call at all.</p></div></aside>
+<p>Example 08 is the minimal framebuffer example and the template for everything else: an offscreen pass, a sampled view, and one fullscreen draw. Example 13 stacks several of these for bloom, and example 14 does the same for deferred lighting.</p>
+<p>The GL habit that disappears is texture unit management. In sokol a binding is a view index and a sampler index declared by the shader, and bindings do not persist across pipeline switches. Two passes means two <code>sg_apply_bindings</code> calls, which is clearer than remembering which unit still holds what.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A post-process is a shader that reads a texture and writes a pixel, with no geometry in between. Get the pass structure right once, and every effect after that is a few lines of math in the right color space.</p>
+      <div class="prevnext"><a href="13_hdr_bloom.html"><span>Previous</span>HDR, Tone Mapping, and Bloom</a><a class="next" href="15_antialiasing_transparency.html"><span>Next</span>Antialiasing and Transparency</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#the-pattern-is-always-the-same">The pattern is always the same</a><a href="#a-triangle-beats-a-quad">A triangle beats a quad</a><a href="#separable-filters-and-half-resolution-pay-off">Separable filters and half resolution pay off</a><a href="#order-the-effects-by-what-they-need">Order the effects by what they need</a><a href="#dither-the-bands-then-draw-the-ui">Dither the bands, then draw the UI</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

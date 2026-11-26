@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antialiasing and Transparency &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="active" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">The Frame</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Antialiasing and Transparency</h1><p class="lede">Aliasing is undersampling and transparency is ordering; both are fixed with pipeline state, not clever shaders.</p><div class="meta"><span><b>Part</b> The Frame</span><span><b>Chapter</b> 15</span><span><b>Sources</b> RTR ch. 5, 12; LO Anti-Aliasing, Blending; sokol sample_count, resolve, blend</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A pixel is one sample, and one sample cannot describe an edge crossing it. Antialiasing is the business of taking more samples, or guessing the edge from the samples you have. Transparency has a separate problem: blended fragments depend on the order they arrive, and the z-buffer only remembers one surface.</p>
+<h2 id="aliasing-is-undersampling">Aliasing is undersampling<a class="anchor" href="#aliasing-is-undersampling" aria-hidden="true">#</a></h2>
+<p>A triangle edge is a step function. Its frequency content does not stop, so no finite sample rate satisfies the sampling theorem. The best you can do is sample more often, or filter what you have. Real-Time Rendering makes this point directly: a rendered scene is never band-limited, and point sampling can always miss a small object.</p>
+<p>Edges stair-step into jaggies, which crawl when the camera moves. Thin highlights flicker as fireflies. Fine textures turn into moiré when minified. All are the same failure: information above Nyquist folded into a lower frequency.</p>
+<p>Two families exist: take more samples and average, expensive but correct, or reconstruct edges from color, depth, or history, cheap but fallible.</p>
+<h2 id="each-technique-buys-a-different-kind-of-sample">Each technique buys a different kind of sample<a class="anchor" href="#each-technique-buys-a-different-kind-of-sample" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>What it adds</th><th>Relative cost</th><th>Good for</th></tr></thead><tbody><tr><td>SSAA</td><td>Full shading at higher resolution, then downsample</td><td>Very high</td><td>Reference images, VR supersampling</td></tr><tr><td>MSAA</td><td>More coverage and depth samples, one shade per fragment</td><td>Memory and resolve bandwidth</td><td>Forward-rendered geometry edges</td></tr><tr><td>CSAA / EQAA</td><td>More coverage samples than stored colors</td><td>Lower memory than MSAA</td><td>Same, on hardware that supports it</td></tr><tr><td>FXAA</td><td>Color-only edge detection and blending</td><td>About 1-2 ms</td><td>Cheap coverage of all edges, including alpha test</td></tr><tr><td>SMAA</td><td>Better edge patterns, optional MSAA samples</td><td>Similar to FXAA</td><td>Text and thin features</td></tr><tr><td>TAA</td><td>One sample per frame, jittered, reprojected history</td><td>Low, plus memory</td><td>Everything, if you can control ghosting</td></tr><tr><td>DLSS / FSR</td><td>Reconstruction from a lower internal resolution</td><td>Depends on mode</td><td>Performance upscaling</td></tr></tbody></table></div>
+<p>SSAA is the honest version: render at 2× or 4× and average. It fixes every source of aliasing, including shading and alpha test. It also multiplies fragment cost, so it survives as a reference and a brute-force option.</p>
+<p>MSAA is the compromise that made antialiasing mainstream. Each pixel gets several sample positions, each with its own color and depth, but the fragment shader runs once per covered primitive and the result is written to the covered samples. Edges improve; shading aliasing, specular sparkle, and alpha-tested cutouts do not, because those happen in the shader.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>The book separates the sampling pattern from the reconstruction filter. MSAA's default resolve is a box filter, and a wider tent or cubic filter reduces aliasing further at the cost of sharpness. It also notes that morphological methods can beat sample-based ones at low sample counts, because an estimated edge has more positions than four covered or not-covered samples.</p></div></aside>
+<p>Morphological methods work on the finished image. FXAA finds high-contrast pixels, estimates the edge direction from neighboring luminance, and blends along it. SMAA does the same with better edge detection and a neighborhood that can include MSAA samples. Both are cheap, soften text, and can miss low-contrast edges.</p>
+<p>TAA takes one sample per frame but jitters it by a subpixel offset, then blends with reprojected history. Over several frames the samples accumulate, so a static camera gets supersampled quality. Moving objects need a velocity buffer to reproject correctly, and disoccluded pixels need the history rejected, or they smear. The fix is neighborhood clamping: clamp history to the range of the pixel's neighbors.</p>
+<p>DLSS and FSR sit on top of this idea. Render at a lower internal resolution, reconstruct to display resolution using motion vectors, depth, and history. DLSS uses a trained model on dedicated hardware; FSR is a hand-written algorithm that runs anywhere.</p>
+<h2 id="msaa-in-practice-and-where-it-stops">MSAA in practice, and where it stops<a class="anchor" href="#msaa-in-practice-and-where-it-stops" aria-hidden="true">#</a></h2>
+<p>MSAA needs a multisampled target and a resolve, which averages the samples into a normal texture the rest of the frame can sample. In sokol the multisampled image and the resolve image are separate resources: one with <code>.sample_count = 4</code> and color-attachment usage, one with <code>.sample_count = 1</code> and resolve-attachment usage. The pass names both, and sokol resolves at the end of the pass.</p>
+<p>There are three traps. First, the pipeline's <code>.sample_count</code> must match the pass, or the draw is invalid. Second, if you render HDR, tone map before the resolve or bright samples average into clipped ones, which costs quality. Third, deferred shading and MSAA do not mix, because the G-buffer would need per-sample storage; deferred engines lean on TAA.</p>
+<p>Alpha-tested foliage is the standard MSAA failure. The shader discards fragments, so the samples that survive are binary, and the edge stays jagged. <code>alpha_to_coverage</code> converts the fragment's alpha into a coverage mask, so a leaf with alpha 0.4 covers two of four samples. It needs MSAA and a shader that writes alpha.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>MSAA is pipeline state</span></div><div class="callout-body"><p>MSAA is declared in two places: <code>sg_pipeline_desc.sample_count</code> and the render target it draws into. A multisampled pass sets <code>.attachments.colors[0]</code> to the MSAA view and <code>.attachments.resolves[0]</code> to the resolve view; there is no separate resolve call. For cutouts, set <code>.alpha_to_coverage_enabled = true</code> on the pipeline.</p></div></aside>
+<h2 id="alpha-blending-is-a-weighted-sum-with-an-order">Alpha blending is a weighted sum with an order<a class="anchor" href="#alpha-blending-is-a-weighted-sum-with-an-order" aria-hidden="true">#</a></h2>
+<p>The blend stage computes <code>result = src * srcFactor + dst * dstFactor</code>. The usual transparency mode, called over, is:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>co = alpha_s * c_s + (1 - alpha_s) * c_d
+srcFactor = SRC_ALPHA, dstFactor = ONE_MINUS_SRC_ALPHA</code></pre></div>
+<p>Additive uses <code>ONE, ONE</code> and brightens without occluding. Multiply uses <code>DST_COLOR, ZERO</code> and darkens. Premultiplied alpha uses <code>ONE, ONE_MINUS_SRC_ALPHA</code>, because the multiplication by alpha already happened, which also makes filtering correct at the edges.</p>
+<p>Premultiplication matters more than it looks. An image with unmultiplied alpha, filtered bilinearly, blends transparent texels' colors into opaque ones and produces dark or bright fringes. Premultiplied data filters correctly because transparent texels carry zero color.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL introduces blending with <code>glEnable(GL_BLEND)</code> and <code>glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)</code>, and lists the standard factor enums. It also shows the cheaper alternative for cutouts: sample the texture, <code>discard</code> below an alpha threshold, and skip blending entirely. Setting <code>GL_CLAMP_TO_EDGE</code> avoids sampling wrapped transparent borders.</p></div></aside>
+<p>Over is not commutative. Red over blue is not blue over red. A z-buffer stores one surface per pixel, so overlapping transparent surfaces cannot be resolved by depth alone. The practical answer is to draw opaque geometry first with depth writes on, then transparent geometry back to front with depth writes off and tests on. Sorting by object centroid is approximate and fails for interpenetrating or concave meshes.</p>
+<p>Real-Time Rendering describes the alternatives. The under operator blends front to back and needs a destination alpha. Depth peeling renders one transparent layer per pass using two depth buffers, which is correct but costs a full scene pass per layer. Weighted blended OIT accumulates color and alpha with a depth-based weight and resolves at the end; it is fast and order-independent but approximate, and it handles many thin particles better than a few nearly opaque surfaces.</p>
+<p>For most scenes, sorted over is enough. For foliage, particles, and glass in the same frame, weighted blended OIT is the usual upgrade.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the signal-processing view: Nyquist, reconstruction filters, the sampling-pattern tradeoffs, TAA with reprojection and velocity buffers, and the transparency taxonomy from over and under through depth peeling and weighted averages. LearnOpenGL supplies the two concrete recipes: <code>glfwWindowHint(GLFW_SAMPLES, 4)</code> plus <code>glEnable(GL_MULTISAMPLE)</code> for MSAA, and <code>glBlendFunc</code> plus <code>discard</code> for transparency. sokol folds both into pipeline state.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Blend state lives on the color target</span></div><div class="callout-body"><p>Blend state is per color target: <code>.colors[0].blend = { .enabled = true, .src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA, .dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, .src_factor_alpha = SG_BLENDFACTOR_ONE, .dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA }</code>. There is no <code>glEnable(GL_BLEND)</code> to forget, and no global state that leaks into the next draw.</p></div></aside>
+<p>That is the theme of the port. In GL, MSAA is a window hint, a global enable, and a framebuffer property that can disagree. In sokol it is a number on the pipeline and a resolve view on the pass, checked at draw time. Example 16 is the transparency example; the same blend state, with depth writes off and a back-to-front sort, is the whole trick.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>More samples fix aliasing but cost shading; reconstruction fixes it cheaply but can lie. Transparency is not a shader problem at all: it is the order you draw in and the blend factors you set.</p>
+      <div class="prevnext"><a href="14_post_processing.html"><span>Previous</span>Post-Processing</a><a class="next" href="16_deferred_tiled.html"><span>Next</span>Deferred, Tiled, and Clustered Shading</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#aliasing-is-undersampling">Aliasing is undersampling</a><a href="#each-technique-buys-a-different-kind-of-sample">Each technique buys a different kind of sample</a><a href="#msaa-in-practice-and-where-it-stops">MSAA in practice, and where it stops</a><a href="#alpha-blending-is-a-weighted-sum-with-an-order">Alpha blending is a weighted sum with an order</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

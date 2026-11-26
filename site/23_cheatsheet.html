@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet, Glossary, What Next &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="active" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Sokol</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Cheat Sheet, Glossary, What Next</h1><p class="lede">Formulas, formats, pipeline checklist, artifact diagnosis, sokol API map, and 50 terms.</p><div class="meta"><span><b>Part</b> Sokol</span><span><b>Chapter</b> 23</span><span><b>Sources</b> Real-Time Rendering; LearnOpenGL; sokol headers</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>This is the page to keep open while working. Formulas in the form you actually type, numbers worth memorizing, a pipeline checklist, a symptom-to-cause table, the sokol API in one screen, and a glossary for when a paper uses a word you have not met.</p>
+<h2 id="formulas">Formulas<a class="anchor" href="#formulas" aria-hidden="true">#</a></h2>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>Lambert diffuse          L_d = albedo / pi * NdotL * light_color
+Blinn-Phong specular     L_s = spec_color * pow(max(NdotH, 0), shininess)
+Attenuation (PBR)        att = 1 / (distance^2 + 1)
+Fresnel (Schlick)        F = F0 + (1 - F0) * (1 - VdotH)^5
+GGX / Trowbridge-Reitz   D = a^2 / (pi * ((NdotH^2 * (a^2 - 1) + 1)^2))
+Smith k (direct)         k = (roughness + 1)^2 / 8
+Smith G                  G = G1(V) * G1(L), G1(x) = x / (x * (1 - k) + k)
+Cook-Torrance            f = D * G * F / (4 * NdotV * NdotL)
+Diffuse energy split     kD = (1 - F) * (1 - metallic)
+Roughness to alpha       a = roughness^2        (perceptual roughness)
+Schlick Fresnel for IBL  F = F0 + (max(1 - roughness, F0) - F0) * (1 - NdotV)^5
+sRGB to linear           c &lt;= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)^2.4
+Linear to sRGB           c &lt;= 0.0031308 ? 12.92c : 1.055 * c^(1/2.4) - 0.055
+ACES (Narkowicz approx)  (x(2.51x + 0.03)) / (x(2.43x + 0.59) + 0.14)
+Reinhard                 c / (1 + c)
+Perspective (GL)         f = 1/tan(fovy/2); m00 = f/aspect; m11 = f;
+                         m22 = (far+near)/(near-far); m23 = -1; m32 = 2*far*near/(near-far)</code></pre></div>
+<p>Units and values worth remembering:</p>
+<div class="table-wrap"><table><thead><tr><th>Quantity</th><th>Value</th></tr></thead><tbody><tr><td>RGBA8 pixel</td><td>4 bytes</td></tr><tr><td>RGBA16F pixel</td><td>8 bytes</td></tr><tr><td>1920x1080 RGBA8</td><td>~8.3 MB</td></tr><tr><td>3840x2160 RGBA8</td><td>~33.2 MB</td></tr><tr><td>3840x2160 RGBA16F</td><td>~66.4 MB</td></tr><tr><td>Mip chain overhead</td><td>+33% (4/3 total)</td></tr><tr><td>4K frame, one full-screen RGBA16F read+write</td><td>~133 MB of traffic per pass</td></tr><tr><td>60 fps frame budget</td><td>16.67 ms</td></tr><tr><td>120 fps frame budget</td><td>8.33 ms</td></tr><tr><td>90 Hz VR budget</td><td>11.1 ms total, both eyes</td></tr></tbody></table></div>
+<h2 id="formats">Formats<a class="anchor" href="#formats" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Format</th><th>Use</th><th>Notes</th></tr></thead><tbody><tr><td><code>RGBA8</code> / <code>SRGB8A8</code></td><td>Albedo, UI, post-process</td><td>4 bytes; sRGB variant stores linear-&gt;sRGB automatically.</td></tr><tr><td><code>RGBA16F</code></td><td>HDR scene color, G-buffers</td><td>8 bytes; required for values &gt; 1.</td></tr><tr><td><code>R11G11B10F</code></td><td>HDR color without alpha</td><td>4 bytes; no alpha, limited precision.</td></tr><tr><td><code>DEPTH</code></td><td>Depth-only targets</td><td>32-bit float on most GPUs.</td></tr><tr><td><code>DEPTH_STENCIL</code></td><td>Depth + stencil</td><td>Default window format in sokol.</td></tr><tr><td><code>BC1</code> / <code>BC3</code> / <code>BC7</code></td><td>Desktop compressed color</td><td>4/8/16 bytes per 4x4 block; BC7 for high quality.</td></tr><tr><td><code>BC5</code></td><td>Two-channel normals</td><td>Reconstruct Z in the shader.</td></tr><tr><td><code>ETC2</code> / <code>ASTC</code></td><td>Mobile / cross-platform</td><td>ASTC 4x4 to 12x12 blocks, quality vs size.</td></tr></tbody></table></div>
+<h2 id="pipeline-checklist">Pipeline checklist<a class="anchor" href="#pipeline-checklist" aria-hidden="true">#</a></h2>
+<p>Before any draw, answer these. Every one maps to a field in <code>sg_pipeline_desc</code> or <code>sg_bindings</code>.</p>
+<ol><li>Which shader program, and does its vertex layout match the buffer?</li><li>Vertex buffer stride and per-attribute offsets and formats.</li><li>Index type: none, <code>UINT16</code>, or <code>UINT32</code>.</li><li>Primitive type and face winding (CW or CCW).</li><li>Cull mode (none, front, back).</li><li>Depth test compare and depth write.</li><li>Depth format, and does it match the pass attachment?</li><li>Stencil enable, masks, and ops if used.</li><li>Color formats and color count, matching every attachment.</li><li>Blend enable and factors, per color attachment.</li><li>Sample count, and does it match the pass?</li><li>Bindings: every vertex buffer, index buffer, view, and sampler the shader declares.</li><li>Uniform blocks: exact sizes, applied after the pipeline.</li></ol>
+<h2 id="symptom-to-cause">Symptom to cause<a class="anchor" href="#symptom-to-cause" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>Black screen, no errors</td><td>bindings applied before pipeline</td><td>apply pipeline, then bindings</td></tr><tr><td>Black screen, validation panic</td><td>missing view or sampler</td><td>bind every declared texture + sampler</td></tr><tr><td>Object invisible</td><td>backface culling with wrong winding</td><td>set <code>SG_FACEWINDING_CCW</code> or flip indices</td></tr><tr><td>Object invisible</td><td>depth compare left at <code>ALWAYS</code>, writes off</td><td>set <code>LESS_EQUAL</code> and <code>write_enabled</code></td></tr><tr><td>Z-fighting</td><td>near plane too close, depth range too wide</td><td>raise near plane, reverse-Z, or use a depth prepass</td></tr><tr><td>Shadow acne</td><td>bias too small</td><td>slope-scaled bias, normal offset, front-face cull in depth pass</td></tr><tr><td>Peter-panning</td><td>bias too large</td><td>reduce constant bias, use normal offset</td></tr><tr><td>Shadow in the wrong place</td><td>depth pass using view-proj without model</td><td>multiply <code>light_view_proj * model</code> per object</td></tr><tr><td>Banding in gradients</td><td>8-bit target, lighting in sRGB</td><td>dither, use 16F, keep lighting linear</td></tr><tr><td>Aliased edges</td><td>no MSAA or post AA</td><td>MSAA for geometry, FXAA/SMAA/TAA for edges</td></tr><tr><td>Textures look washed out</td><td>albedo sampled as linear</td><td>use sRGB texture format or decode in shader</td></tr><tr><td>Textures too dark</td><td>sRGB texture sampled as linear twice</td><td>pick one decode path</td></tr><tr><td>Transparent objects flicker</td><td>wrong sort order, depth writes on</td><td>sort back to front, disable depth write</td></tr><tr><td>Normal map looks inverted</td><td>green channel convention, flipped tangent</td><td>flip Y or the bitangent sign</td></tr><tr><td>Cubemap seams</td><td>face orientation mismatch</td><td>follow +X,-X,+Y,-Y,+Z,-Z with the standard basis</td></tr><tr><td>Bloom does nothing</td><td>threshold above all pixel values</td><td>lower threshold or render emissive values &gt; 1</td></tr><tr><td>Deferred pass black</td><td>G-buffer format or attachment count mismatch</td><td>match <code>color_count</code> and each <code>.colors[i].pixel_format</code></td></tr><tr><td>Uniform block ignored</td><td>size mismatch or slot wrong</td><td>use generated <code>UB_*</code> and struct size</td></tr><tr><td>Frame is one frame stale</td><td>missing <code>sg_commit</code></td><td>commit once at the end of the frame</td></tr></tbody></table></div>
+<h2 id="sokol-api-one-screen">sokol API, one screen<a class="anchor" href="#sokol-api-one-screen" aria-hidden="true">#</a></h2>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-com">// lifecycle</span>
+<span class="tok-typ">sapp_desc</span> sokol_main(<span class="tok-kw">int</span> argc, <span class="tok-kw">char</span>** argv);
+sg_setup(&amp;(<span class="tok-typ">sg_desc</span>){ .environment = sglue_environment(), .logger.func = slog_func });
+sg_shutdown();
+
+<span class="tok-com">// resources (create in init)</span>
+sg_make_buffer(&amp;(sg_buffer_desc){ .data = SG_RANGE(data) });
+sg_make_image(&amp;(sg_image_desc){ .width, .height, .pixel_format, .data });
+sg_make_view(&amp;(sg_view_desc){ .<span class="tok-kw">texture</span> = { .image = img } });
+sg_make_sampler(&amp;(sg_sampler_desc){ .min_filter, .mag_filter, .wrap_u, .wrap_v });
+sg_make_shader(prog_shader_desc(sg_query_backend()));
+sg_make_pipeline(&amp;(sg_pipeline_desc){ .shader, .<span class="tok-kw">layout</span>, .depth, .colors });
+
+<span class="tok-com">// pass</span>
+sg_begin_pass(&amp;(<span class="tok-typ">sg_pass</span>){ .action = {...}, .swapchain = sglue_swapchain() });
+sg_apply_pipeline(pip);
+sg_apply_bindings(&amp;(<span class="tok-typ">sg_bindings</span>){ .vertex_buffers, .index_buffer, .views, .samplers });
+sg_apply_uniforms(UB_params, &amp;(<span class="tok-typ">sg_range</span>){ .ptr = &amp;params, .size = <span class="tok-kw">sizeof</span>(params) });
+sg_draw(base_element, num_elements, num_instances);
+sg_apply_viewport(<span class="tok-num">0</span>, <span class="tok-num">0</span>, w, h, <span class="tok-kw">true</span>);        <span class="tok-com">// optional</span>
+sg_push_debug_group(<span class="tok-str">"Shadow pass"</span>);         <span class="tok-com">// optional</span>
+sg_end_pass();
+sg_commit();
+
+<span class="tok-com">// offscreen pass</span>
+sg_begin_pass(&amp;(<span class="tok-typ">sg_pass</span>){ .action = {...},
+    .attachments = { .colors = { color_view }, .depth_stencil = depth_view } });</code></pre></div>
+<p><code>sokol_app</code> gives you <code>sapp_width()</code>, <code>sapp_height()</code>, <code>sapp_dpi_scale()</code>, <code>sapp_frame_duration()</code>, <code>sapp_lock_mouse()</code>, <code>sapp_request_quit()</code>, and <code>sapp_set_window_title()</code>. Everything else arrives through <code>event_cb</code>.</p>
+<h2 id="glossary">Glossary<a class="anchor" href="#glossary" aria-hidden="true">#</a></h2>
+<p><strong>Aliasing</strong> - Representing a signal with too few samples; here, jagged edges and shimmering textures.</p>
+<p><strong>Alpha test</strong> - Discarding fragments below an alpha threshold. Binary coverage, not blending.</p>
+<p><strong>Ambient occlusion (AO)</strong> - How much of the hemisphere above a point is blocked. A cheap stand-in for indirect light.</p>
+<p><strong>Anisotropic filtering</strong> - Sampling along the projected footprint of a texel, improving sharpness at grazing angles.</p>
+<p><strong>Barycentric coordinates</strong> - Weights <code>(u, v, w)</code> that interpolate vertex attributes across a triangle.</p>
+<p><strong>Bilinear filtering</strong> - Blend of the four nearest texels.</p>
+<p><strong>Bloom</strong> - Light bleeding around bright areas, from scattering in the lens/sensor or a deliberate post effect.</p>
+<p><strong>BRDF</strong> - Bidirectional reflectance distribution function: how much light arriving from one direction leaves in another.</p>
+<p><strong>Cascaded shadow maps (CSM)</strong> - Several shadow maps at different distances, chosen per fragment by view depth.</p>
+<p><strong>Clustered shading</strong> - Partition view space into a 3D grid of froxels and assign lights per cluster.</p>
+<p><strong>Cook-Torrance</strong> - The microfacet BRDF combining a distribution, a geometry term, and Fresnel.</p>
+<p><strong>Coverage</strong> - Which samples inside a pixel a primitive covers. MSAA shades once per pixel, stores per-sample coverage.</p>
+<p><strong>Deferred shading</strong> - Store surface attributes in a G-buffer, then shade all pixels in a later fullscreen pass.</p>
+<p><strong>Depth prepass</strong> - Render depth only, then render color with equal-depth testing. Cuts overdraw.</p>
+<p><strong>Dielectric</strong> - Non-metal. F0 around 0.04; glass, plastic, skin.</p>
+<p><strong>Early-Z</strong> - Depth test before the fragment shader when the shader cannot discard or write depth.</p>
+<p><strong>F0</strong> - Reflectance at normal incidence. 0.04 for dielectrics, the albedo color for metals.</p>
+<p><strong>Forward shading</strong> - Shade each object as it is drawn, with all lights available in the shader.</p>
+<p><strong>Fresnel</strong> - Reflectance rises at grazing angles.</p>
+<p><strong>Froxel</strong> - A frustum-aligned voxel; the cell of a clustered light grid.</p>
+<p><strong>G-buffer</strong> - The set of render targets holding position, normal, albedo, and material for deferred shading.</p>
+<p><strong>Gamma</strong> - The nonlinear encoding of luminance. sRGB is the modern standard curve, not exactly 2.2.</p>
+<p><strong>GGX</strong> - A microfacet normal distribution with long tails; the default specular model.</p>
+<p><strong>HDR</strong> - High dynamic range: values beyond 1.0, stored in float formats before tone mapping.</p>
+<p><strong>IBL</strong> - Image-based lighting: using an environment map as the light source.</p>
+<p><strong>Instancing</strong> - One draw call for many copies of a mesh, with per-instance attributes.</p>
+<p><strong>Irradiance</strong> - Light power arriving per unit area; the cosine-weighted integral of radiance.</p>
+<p><strong>Latency hiding</strong> - Switching to other warps while one waits on memory, which is what occupancy buys.</p>
+<p><strong>Lightmap</strong> - Precomputed indirect light baked into a texture.</p>
+<p><strong>LOD</strong> - Level of detail: a cheaper mesh or texture at distance.</p>
+<p><strong>Luminance</strong> - Perceived brightness weighted by the eye's response; radiance weighted by a luminance function.</p>
+<p><strong>Mipmap</strong> - A pyramid of progressively smaller filtered copies of a texture.</p>
+<p><strong>MSAA</strong> - Multisample antialiasing: more coverage samples, one shaded color per pixel (unless sample shading).</p>
+<p><strong>Normal matrix</strong> - <code>transpose(inverse(model))</code>, used to transform normals correctly under non-uniform scale.</p>
+<p><strong>Occupancy</strong> - Active warps per scheduler relative to the maximum. Higher occupancy hides more latency.</p>
+<p><strong>Overdraw</strong> - Shading the same pixel more than once.</p>
+<p><strong>PBR</strong> - Physically based rendering: energy-conserving BRDFs, linear light, calibrated materials.</p>
+<p><strong>PCF</strong> - Percentage-closer filtering: multiple shadow-map taps averaged for soft edges.</p>
+<p><strong>Perspective-correct interpolation</strong> - Interpolating <code>attribute / w</code> and <code>1 / w</code>, then dividing per fragment.</p>
+<p><strong>Pipeline state object (PSO)</strong> - The immutable bundle of shader and fixed-function state in modern APIs.</p>
+<p><strong>Radiance</strong> - Light power per unit area per unit solid angle; what a pixel roughly measures.</p>
+<p><strong>Rasterization</strong> - Converting triangles to covered fragments.</p>
+<p><strong>Render pass</strong> - A set of attachments rendered together; load/store actions define the boundaries.</p>
+<p><strong>Roughness</strong> - Perceptual microfacet spread; maps to <code>alpha = roughness^2</code>.</p>
+<p><strong>sRGB</strong> - The standard display encoding; decode to linear before lighting, encode at output.</p>
+<p><strong>SSAO</strong> - Screen-space ambient occlusion, computed from depth and normals.</p>
+<p><strong>Split-sum</strong> - Approximating IBL specular as a prefiltered env map times a BRDF lookup table.</p>
+<p><strong>Swapchain</strong> - The queue of images presented to the display.</p>
+<p><strong>Tangent space</strong> - The coordinate frame of a surface used by normal maps.</p>
+<p><strong>TBN</strong> - Tangent, bitangent, normal matrix.</p>
+<p><strong>TAA</strong> - Temporal antialiasing: accumulate jittered frames, reject history when it disoccludes.</p>
+<p><strong>Tone mapping</strong> - Compressing HDR values into displayable range.</p>
+<p><strong>UMA</strong> - Unified memory architecture: CPU and GPU share physical memory (mobile, integrated).</p>
+<p><strong>View</strong> - In sokol, a typed interpretation of an image (texture, attachment, storage).</p>
+<p><strong>Warp / wave</strong> - A group of GPU threads executing the same instruction together.</p>
+<h2 id="what-next">What next<a class="anchor" href="#what-next" aria-hidden="true">#</a></h2>
+<ul><li>Read the sokol headers end to end once. They are long but they are the API's documentation, and the comments explain the reasoning, not just the fields.</li><li>Port one LearnOpenGL lesson that is not in this guide: point shadows, SSAO, or geometry shaders. Use chapter 21 as the checklist.</li><li>Add a GPU timer and a frame capture to example 14. Optimize something until the number moves.</li><li>Read the RTR chapters that were compressed here: 14 (volumetrics), 17 (curves), 21 (VR), 22 (intersections). The guide gave you the vocabulary; the book gives you the depth.</li></ul>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>The pipeline is a funnel, the frame is a sequence of passes, and every appearance is a BRDF plus a light integral approximated until it fits the budget. Everything else is bookkeeping.</p>
+      <div class="prevnext"><a href="22_examples.html"><span>Previous</span>The Examples, Explained</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#formulas">Formulas</a><a href="#formats">Formats</a><a href="#pipeline-checklist">Pipeline checklist</a><a href="#symptom-to-cause">Symptom to cause</a><a href="#sokol-api-one-screen">sokol API, one screen</a><a href="#glossary">Glossary</a><a href="#what-next">What next</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

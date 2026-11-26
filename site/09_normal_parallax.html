@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normals, Bump, and Parallax &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="active" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Shading</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Normals, Bump, and Parallax</h1><p class="lede">Tangent space, normal map encoding, and the cost ladder from offset to ray-marched parallax.</p><div class="meta"><span><b>Part</b> Shading</span><span><b>Chapter</b> 09</span><span><b>Sources</b> RTR ch. 6; LO Normal Mapping, Parallax Mapping; sokol example 12</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A normal map replaces the interpolated normal with a per-texel direction, so flat geometry shades like detailed geometry. It stores that direction in tangent space, which is why you need tangents and a TBN matrix. Parallax mapping shifts the lookup instead, and parallax occlusion mapping ray-marches a heightfield to get real occlusion at the cost of many dependent fetches.</p>
+<h2 id="tangent-space-is-the-frame-the-map-was-painted-in">Tangent space is the frame the map was painted in<a class="anchor" href="#tangent-space-is-the-frame-the-map-was-painted-in" aria-hidden="true">#</a></h2>
+<p>A normal map is a color image where RGB encodes a unit vector. The encoding maps <code>[-1, 1]</code> to <code>[0, 1]</code>, so a flat surface is <code>(0.5, 0.5, 1.0)</code>, the light blue you see in every normal map's flat regions. The shader decodes with <code>normalize(sample * 2.0 - 1.0)</code>.</p>
+<p>Storing the direction in world space would tie the texture to one orientation. Instead, the map is authored in tangent space: <code>z</code> along the normal, <code>x</code> and <code>y</code> along <code>u</code> and <code>v</code>. The same map then works on any surface with a sensible UV layout, and <code>z</code> is almost always positive, which enables two-channel compression.</p>
+<p>You need three vectors: normal <code>N</code>, tangent <code>T</code> along <code>+u</code>, bitangent <code>B</code> along <code>+v</code>. Per vertex, <code>T</code> comes from the triangle's positions and UVs, and <code>B</code> is <code>cross(N, T)</code> scaled by a handedness sign. LearnOpenGL solves the two edge equations</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>E1 = ΔU1 * T + ΔV1 * B
+E2 = ΔU2 * T + ΔV2 * B</code></pre></div>
+<p>and stores <code>w = ±1</code> so mirrored UV islands flip the bitangent. Skip the sign and half a mirrored model is lit inside out.</p>
+<h2 id="applying-the-map-without-breaking-the-frame">Applying the map without breaking the frame<a class="anchor" href="#applying-the-map-without-breaking-the-frame" aria-hidden="true">#</a></h2>
+<p>You can transform the sampled normal into world space, or transform the light and view vectors into tangent space. LearnOpenGL takes the second route: its vertex shader builds <code>mat3 TBN = transpose(mat3(T, B, N))</code> and outputs tangent-space light position, view position, and fragment position. The transpose is the inverse for an orthonormal basis, and doing it per vertex keeps the fragment shader cheap.</p>
+<p>Either way, orthonormalize the basis first. Interpolated tangents and normals drift apart: Gram-Schmidt the tangent against the normal, rebuild the bitangent, normalize all three. Interpolation also shortens vectors, so normalize the sampled normal.</p>
+<p>Normal map strength is a scale on the <code>x</code> and <code>y</code> components before the final normalize:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>vec3 n = tex.rgb * 2.0 - 1.0;
+n.xy *= strength;
+n = normalize(n);</code></pre></div>
+<p>Scaling only <code>xy</code> tilts the normal without changing its <code>z</code> sign, so the surface keeps facing outward. Strength 1 is the authored map, 0.5 flattens it, and above 1 exaggerates until the vector points into the surface.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Section 6.7 classifies bump mapping into height-field methods (Blinn's original offset of the shading normal), normal mapping (the same result stored directly), and parallax methods that move the lookup. It also notes a filtering problem specific to normals: averaging normals and then shading is correct for an unclamped dot product, but the clamp in <code>max(N·L, 0)</code> makes it approximate, and specular highlights can sparkle under minification.</p></div></aside>
+<h2 id="when-there-are-no-tangents">When there are no tangents<a class="anchor" href="#when-there-are-no-tangents" aria-hidden="true">#</a></h2>
+<p>Not every mesh has tangents, and decals, terrain, and procedural geometry make a tangent attribute expensive. The fallback derives a tangent frame in the fragment shader from screen-space derivatives.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>dpdx = dFdx(worldPos);  dpdy = dFdy(worldPos);
+duvdx = dFdx(uv);       duvdy = dFdy(uv);</code></pre></div>
+<p>Solve the same 2x2 system, then orthogonalize. The result follows the UV mapping exactly, distortion included, for four derivatives and a few multiplies. Derivatives are constant within a 2x2 pixel quad, so the frame shows as blockiness under heavy magnification. Use it when the alternative is no normal map at all.</p>
+<p>Object-space normal maps need no tangents but cannot be reused across differently oriented copies of a mesh. Real-Time Rendering mentions them mainly to explain why tangent space won.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>The normal mapping page computes per-vertex tangents and bitangents from triangle edges, packs <code>tangent.w</code> as handedness, and builds the TBN transpose in the vertex shader. Its fragment shader decodes with <code>normalize(normal * 2.0 - 1.0)</code> and lights in tangent space. It does not orthonormalize the basis, which is fine for a demo plane and not for a skinned character.</p></div></aside>
+<h2 id="parallax-from-an-offset-to-a-ray-march">Parallax: from an offset to a ray march<a class="anchor" href="#parallax-from-an-offset-to-a-ray-march" aria-hidden="true">#</a></h2>
+<p>Normal mapping changes shading but not position: the bumps never shift as you move, never occlude each other, never self-shadow. Parallax mapping attacks the first problem by shifting the UVs used for all later samples.</p>
+<p>Sample the height at the current UV, then offset along the view direction. In tangent space, with the view vector <code>V</code> and a height scale:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>p_adj = p + (V.xy / V.z) * (h * scale)</code></pre></div>
+<p>The division by <code>V.z</code> makes the offset grow at grazing angles, and it is what breaks: as <code>V.z</code> approaches zero, one texel of height becomes a jump into unrelated texture. Offset limiting removes the division with <code>p + V.xy * h * scale</code>, cheaper and stable but weaker at shallow angles.</p>
+<p>LearnOpenGL implements the divided form with a <code>height_scale</code> uniform, samples a depth map, and subtracts from the UV. It discards fragments whose shifted UV leaves <code>[0, 1]</code>, cleaning up the stretched border.</p>
+<p>Steep parallax and POM replace the single guess with a march: step along the view ray in tangent space, sample height, and stop when the ray goes below the surface. Steep parallax uses fixed layers and takes the first crossing. POM adds a refinement between the last two samples, a binary search or one secant step, then shades at the refined UV. The result is real self-occlusion: bricks hide the mortar behind them.</p>
+<p>Self-shadowing reuses the march: from the intersection, step toward the light and compare heights, shadowing the point if anything is higher. That is a second loop, so it is usually a quality option.</p>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>Fetches per fragment</th><th>What it buys</th></tr></thead><tbody><tr><td>Normal map</td><td>1</td><td>shading detail only</td></tr><tr><td>Offset-limited parallax</td><td>2</td><td>small shift, stable</td></tr><tr><td>Parallax with divide</td><td>2</td><td>stronger shift, edge artifacts</td></tr><tr><td>Steep parallax</td><td>8-32</td><td>layered occlusion, banding</td></tr><tr><td>POM plus refine</td><td>16-64</td><td>smooth occlusion, correct silhouettes</td></tr><tr><td>POM plus self-shadow</td><td>2x the above</td><td>contact shadows in the heightfield</td></tr></tbody></table></div>
+<p>The cost is not just fetches. Each step depends on the previous one, so the texture unit cannot overlap them the way it overlaps independent samples. Real-Time Rendering notes that brute-force regular sampling often performs well in practice.</p>
+<p>The illusion still breaks at silhouettes, because the mesh is still flat; no fragment shader can make the outline bumpy. If silhouettes matter, use displacement or a shell mesh. That is a geometry decision.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Tangents are just another attribute</span></div><div class="callout-body"><p>Example 12 (normal mapping) puts <code>float4 tangent</code> in the vertex layout beside position, normal, and UV. In sokol the attribute location comes from the generated <code>ATTR_..._tangent</code> constant and the format is <code>SG_VERTEXFORMAT_FLOAT4</code>; there is no <code>glVertexAttribPointer</code> to configure, only <code>.layout.attrs[]</code> in the pipeline. The handedness sign rides in <code>w</code>, and the shader reads it as <code>a_tangent.w</code>.</p></div></aside>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering gives the taxonomy and the math: tangent-space encoding, the height-field derivation, offset limiting, ray-marched relief, and the silhouette limit. LearnOpenGL gives the implementation: per-vertex TBN from UV derivatives, the transpose trick, <code>height_scale</code>, the depth-map inversion, and the UV-border discard. Sokol gives the plumbing: tangents are a vertex attribute with a generated location and a <code>float4</code> format, because handedness needs a fourth component.</p>
+<p>The gap worth noticing is scope. LearnOpenGL stops at basic parallax with offset limiting mentioned as a variant, while Real-Time Rendering carries the idea through steep parallax, POM, self-shadowing, and cone-step acceleration. That is the right split: implement the cheap version first, then add layers only where the art direction needs them.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A normal map is a direction in the surface's own frame, so it is only as good as your tangent basis. Parallax mapping buys depth by moving the lookup, and every step up that ladder trades dependent texture fetches for occlusion you cannot get from a normal alone.</p>
+      <div class="prevnext"><a href="08_texturing.html"><span>Previous</span>Texturing</a><a class="next" href="10_shadows.html"><span>Next</span>Shadows</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#tangent-space-is-the-frame-the-map-was-painted-in">Tangent space is the frame the map was painted in</a><a href="#applying-the-map-without-breaking-the-frame">Applying the map without breaking the frame</a><a href="#when-there-are-no-tangents">When there are no tangents</a><a href="#parallax-from-an-offset-to-a-ray-march">Parallax: from an offset to a ray march</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

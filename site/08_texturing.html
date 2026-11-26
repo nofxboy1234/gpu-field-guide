@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texturing &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="active" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Shading</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Texturing</h1><p class="lede">UVs, filtering, mipmaps, wrap modes, compression, and the image/view/sampler split.</p><div class="meta"><span><b>Part</b> Shading</span><span><b>Chapter</b> 08</span><span><b>Sources</b> RTR ch. 6; LO Textures; sokol image, view, sampler</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A texture is a lookup table a shader reads with coordinates instead of indices. The hard parts are everything around the lookup: which texel lands on which pixel, what happens when many texels cover one pixel, and how the data is stored and decoded. Get those wrong and every material looks off.</p>
+<h2 id="uvs-are-addresses-not-colors">UVs are addresses, not colors<a class="anchor" href="#uvs-are-addresses-not-colors" aria-hidden="true">#</a></h2>
+<p>A vertex carries <code>u</code> and <code>v</code>, usually in [0, 1]. The rasterizer interpolates them, and the fragment shader fetches with the result. A texel is a texture element, as opposed to a screen pixel. The same texture can cover a wall at 4K or a coin at 200 pixels; the UVs do not change, only the mapping from UV to texel.</p>
+<p>Real-Time Rendering describes texturing as a pipeline: object-space position, a projector that produces UVs, corresponder functions that transform them, the value lookup, then a value transform. Modeling tools bake the projector into per-vertex UVs, but the other stages still run. Wrap mode is a corresponder; the <code>[-1, 1]</code> decode of a normal map and the sRGB decode of a base color are value transforms.</p>
+<h2 id="filtering-is-a-sampling-problem">Filtering is a sampling problem<a class="anchor" href="#filtering-is-a-sampling-problem" aria-hidden="true">#</a></h2>
+<p>When a texture is magnified, one texel covers several pixels: nearest gives hard blocks, linear averages the four nearest. When it is minified, many texels cover one pixel, and point or bilinear sampling reads a handful and ignores the rest, which aliases into the classic shimmering floor.</p>
+<p>Mipmaps prefilter: halve the texture repeatedly, averaging 2x2 texels, until a dimension reaches one. The chain costs a third extra memory, so a 4096x4096 RGBA8 texture at 64 MiB becomes about 85 MiB. The hardware estimates how many texels cover a pixel, samples the two nearest levels bilinearly, and blends them. That is trilinear filtering: <code>GL_LINEAR_MIPMAP_LINEAR</code> in OpenGL, <code>mipmap_filter = SG_FILTER_LINEAR</code> in sokol.</p>
+<p>Mipmapping overblurs at grazing angles: it fetches a square footprint while the pixel covers a long thin rectangle. Anisotropic filtering samples along the longer axis; 4x to 16x costs a few fetches and removes most of the smear on roads and floors.</p>
+<div class="table-wrap"><table><thead><tr><th>Filter</th><th>Cost per sample</th><th>Use</th></tr></thead><tbody><tr><td>Nearest</td><td>1 texel</td><td>pixel art, UI, exact data</td></tr><tr><td>Linear</td><td>4 texels</td><td>magnification, smooth images</td></tr><tr><td>Trilinear</td><td>8 texels</td><td>general 3D, minification</td></tr><tr><td>Anisotropic 8x</td><td>up to 8 trilinear taps</td><td>floors, roads, terrain</td></tr></tbody></table></div>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Section 6.2.2 frames minification as a signal-processing problem: you want at most one texel per pixel to satisfy Nyquist, so the texture's frequency content must be reduced. Mipmapping approximates the pixel's footprint by a square and picks the level whose texels are about pixel-sized. The level of detail is derived from the screen-space derivatives of the UVs, which is why texture reads inside divergent branches need explicit gradients.</p></div></aside>
+<h2 id="wrap-modes-decide-what-is-outside-0-1">Wrap modes decide what is outside [0, 1]<a class="anchor" href="#wrap-modes-decide-what-is-outside-0-1" aria-hidden="true">#</a></h2>
+<p>Repeat drops the integer part of the coordinate, mirror flips on alternate tiles, clamp to edge stretches the border, clamp to border returns a set color. Each axis is independent. Both OpenGL and sokol default to repeat, which is rarely what a UI or decal wants.</p>
+<p>Tiling more than about three times makes the repetition obvious. Real-Time Rendering suggests a second, differently scaled texture or edge-matched Wang tiles; the cheap version is a large-scale noise texture multiplied over the tiled one.</p>
+<h2 id="atlases-arrays-and-other-shapes">Atlases, arrays, and other shapes<a class="anchor" href="#atlases-arrays-and-other-shapes" aria-hidden="true">#</a></h2>
+<p>An atlas packs many images into one texture so a level draws with one binding. The catch is bleeding: bilinear taps near an edge pull in the neighbor, and mips average unrelated tiles. Pad each subtexture, or generate mips per subtexture before packing.</p>
+<p>An array avoids the bleeding: every slice has the same size and format, and the shader indexes it with a third coordinate. Real-Time Rendering notes arrays can be several times faster than rebinding textures, which is why they replaced atlases for material sets. Cube maps are six faces addressed by a direction, used for environment lighting and point-light shadows. 3D textures are addressed by <code>(u, v, w)</code> and cost real memory.</p>
+<p>Texture units were the old limit: only so many bindings per draw, and each change cost state. Sokol makes the limit explicit in <code>sg_query_limits()</code>.</p>
+<h2 id="color-space-and-compression-are-storage-decisions">Color space and compression are storage decisions<a class="anchor" href="#color-space-and-compression-are-storage-decisions" aria-hidden="true">#</a></h2>
+<p>Albedo is usually authored in sRGB. Decode it to linear before lighting, and generate mips in linear or midtones darken with distance; an sRGB pixel format does the decode on sample. Normal, roughness, and mask maps are data, so they stay linear UNORM.</p>
+<p>Textures are most of your VRAM and bandwidth, so compression matters. Block formats decode in hardware at a fixed rate.</p>
+<div class="table-wrap"><table><thead><tr><th>Family</th><th>Bits per texel</th><th>Typical use</th></tr></thead><tbody><tr><td>BC1 (DXT1)</td><td>4</td><td>albedo, optional 1-bit alpha</td></tr><tr><td>BC3 (DXT5)</td><td>8</td><td>albedo with smooth alpha</td></tr><tr><td>BC4</td><td>4</td><td>single channel: height, roughness, mask</td></tr><tr><td>BC5</td><td>8</td><td>two-channel normal maps, reconstruct z</td></tr><tr><td>BC6H</td><td>8</td><td>HDR environment and lightmaps</td></tr><tr><td>BC7</td><td>8</td><td>high-quality albedo, RGBA</td></tr><tr><td>ETC2</td><td>4 or 8</td><td>GLES fallback</td></tr><tr><td>ASTC</td><td>0.89 to 8</td><td>mobile, flexible block sizes</td></tr></tbody></table></div>
+<p>BC1 through BC5 store each channel as an interpolation between two endpoints per 4x4 block, so a block containing red, green, and blue at once looks bad. BC7 allows more endpoint lines and is the quality choice for albedo. Normal maps use BC5 and reconstruct <code>z = sqrt(1 - x² - y²)</code>.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>The textures page is the canonical recipe: <code>glGenTextures</code>, <code>glBindTexture</code>, <code>glTexParameteri</code> for wrap and filter, <code>glTexImage2D</code> with an internal format, <code>glGenerateMipmap</code>, and <code>stbi_load</code> for pixels. It sets <code>GL_LINEAR_MIPMAP_LINEAR</code> for minification, and binds with <code>glActiveTexture(GL_TEXTURE0)</code> plus <code>glUniform1i</code>.</p></div></aside>
+<h2 id="sokol-splits-one-texture-into-three-objects">Sokol splits one texture into three objects<a class="anchor" href="#sokol-splits-one-texture-into-three-objects" aria-hidden="true">#</a></h2>
+<p>OpenGL's texture object carries storage, filtering, and wrap state together. Sokol separates them, and the separation is the API's main texturing lesson.</p>
+<ul><li><code>sg_image</code> is storage: dimensions, format, mip count, slices, and the pixels.</li><li><code>sg_view</code> says how to look at it: which mip range and which slices. It is what you bind for sampling.</li><li><code>sg_sampler</code> says how to filter and wrap: min/mag/mip filters, wrap modes per axis, LOD range, anisotropy, and the comparison function for shadow maps.</li></ul>
+<p>Binding a texture for sampling therefore needs both a view and a sampler, at matching slots in <code>sg_bindings.views[]</code> and <code>sg_bindings.samplers[]</code>. The shader then samples with one call, <code>texture(diffuse_tex, uv)</code>, and the bound sampler supplies the filtering. There is no <code>glBindTexture</code> and no texture parameters attached to the image.</p>
+<p>Two defaults catch people. Sokol's sampler defaults are nearest for min, mag, and mipmap, with repeat wrapping, so a texture looks aliased until you ask for linear. And image data passed to <code>sg_make_image</code> is immutable; there is no <code>glTexSubImage2D</code>. For streaming, create the image with <code>.usage.write_unsealed</code>, call <code>sg_write_image_unsealed</code>, then <code>sg_seal_image</code>; for per-frame data use <code>.usage.write_transient</code>.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Separate objects, one binding</span></div><div class="callout-body"><p>A view can cover a mip range, which is how you preview a specific level or implement a manual LOD. A sampler with <code>.max_anisotropy = 8</code> requires all three filters to be <code>SG_FILTER_LINEAR</code>, so set them together. See example 03 (textures) for the image, view, and sampler trio.</p></div></aside>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the model: the texturing pipeline, the sampling and filtering theory, the atlas versus array tradeoff, and the compression families. LearnOpenGL supplies the OpenGL recipe with <code>glGenTextures</code>, <code>glTexParameteri</code>, <code>glGenerateMipmap</code>, and texture units. Sokol explodes the single texture object into storage, view, and sampler, which makes explicit what OpenGL hid: sampling is a combination of a memory range and a filtering policy.</p>
+<p>The practical consequence is that porting a LearnOpenGL texture means writing three descriptors instead of one sequence of calls, and that changing filtering never touches the image. It also means you can create one image, several views over different mip ranges, and several samplers, without duplicating pixels.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A texture is data plus a sampling rule. The data has a format and a color space; the rule has a filter, a wrap mode, and a LOD. Most texture bugs are a mismatch between the two, not a bad image.</p>
+      <div class="prevnext"><a href="07_pbr.html"><span>Previous</span>Physically Based Shading</a><a class="next" href="09_normal_parallax.html"><span>Next</span>Normals, Bump, and Parallax</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#uvs-are-addresses-not-colors">UVs are addresses, not colors</a><a href="#filtering-is-a-sampling-problem">Filtering is a sampling problem</a><a href="#wrap-modes-decide-what-is-outside-0-1">Wrap modes decide what is outside [0, 1]</a><a href="#atlases-arrays-and-other-shapes">Atlases, arrays, and other shapes</a><a href="#color-space-and-compression-are-storage-decisions">Color space and compression are storage decisions</a><a href="#sokol-splits-one-texture-into-three-objects">Sokol splits one texture into three objects</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

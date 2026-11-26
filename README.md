@@ -1,0 +1,84 @@
+# The Rendering Field Guide
+
+A single, distilled resource that combines three sources:
+
+- **Real-Time Rendering, 4th edition** (Akenine-Möller et al.) — the theory and vocabulary.
+- **[LearnOpenGL](https://learnopengl.com/)** — the canonical OpenGL 3.3 recipes.
+- **[sokol](https://github.com/floooh/sokol)** — the implementation: single-file C headers, plus `sokol-shdc`.
+
+The output is a 24-page static HTML book with 16 compiled C examples. It is meant to be
+*less* reading than the three sources separately, not a replacement for the depth in RTR.
+
+## Build
+
+Requirements: Python 3, GCC, X11/GL development headers, and the Linux `sokol-shdc`
+binary in `tools/` (already included).
+
+```bash
+python3 build.py              # compile all examples, then render site/
+python3 build.py --no-compile # render only
+python3 build.py --serve      # build, then serve http://localhost:8000
+```
+
+`build.py` is the document compiler. It:
+
+1. Runs `tools/sokol-shdc` on every `examples/*/shader.glsl` to generate a C shader header.
+2. Compiles and links every `examples/*/main.c` against `vendor/sokol/` and `common/`.
+3. Renders `content/*.md` into `site/`, inlining example source into the chapters.
+
+A C or shader compile failure aborts the build. There are 16 examples; all are expected
+to build on Linux with `-lX11 -lGL -lXcursor -lXi -lm -ldl -lpthread`.
+
+## Layout
+
+```
+content/           24 chapters, numbered 00-23 (Markdown + front matter)
+examples/          16 standalone sokol programs: main.c + shader.glsl
+common/            shared math, geometry, camera, and sokol helpers
+vendor/sokol/      pinned sokol headers (commit 09558a1, 21 Nov 2026)
+tools/sokol-shdc   shader compiler / code generator
+build.py           compile examples + render the site
+site/              generated HTML (open site/index.html)
+docs/              outline, style guide, and sokol API notes used to write the book
+```
+
+## The examples
+
+| # | Program | Ports |
+|---|---|---|
+| 01 | Hello Triangle | LearnOpenGL Hello Triangle |
+| 02 | Uniforms and Transforms | Transformations |
+| 03 | Textures | Textures |
+| 04 | Camera | Camera |
+| 05 | Basic Lighting | Basic Lighting |
+| 06 | Lighting Maps | Materials / Lighting maps |
+| 07 | Multiple Lights | Multiple Lights |
+| 08 | Offscreen Framebuffers | Framebuffers |
+| 09 | Skybox and IBL | Cubemaps |
+| 10 | Instancing | Instancing |
+| 11 | Shadow Mapping | Shadow Mapping |
+| 12 | Normal Mapping | Normal Mapping |
+| 13 | HDR and Bloom | HDR / Bloom |
+| 14 | Deferred Shading | Deferred Shading |
+| 15 | PBR | PBR Theory / Lighting |
+| 16 | Blending | Blending |
+
+Run any of them with `./build/<name>`; Esc quits.
+
+## Notes on the sokol API
+
+The headers are pinned to a 2026 commit. The API is not the one in most tutorials:
+images, views, and samplers are separate; `sg_update_buffer`/`sg_append_buffer` are gone;
+buffers are immutable unless created for writing. See `docs/sokol-api-notes.md` and the
+header comments themselves.
+
+## Licensing and provenance
+
+- sokol headers and `sokol-shdc` are zlib-licensed, © Andre Weissflog; see the license
+  block at the top of each header.
+- LearnOpenGL content is by Joey de Vries; this guide paraphrases and re-implements the
+  techniques rather than copying the text.
+- *Real-Time Rendering* is © CRC Press; this guide summarizes concepts and does not
+  reproduce the book.
+- The prose, examples, and site generator in this repository are provided as-is for
+  personal learning.

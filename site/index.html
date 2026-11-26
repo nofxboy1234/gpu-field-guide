@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start Here &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="active" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Start here</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <header class="hero"><div class="kicker">One resource, three lenses</div><h1>Real-time rendering, without the filler.</h1><p>The theory from <i>Real-Time Rendering</i>, the concrete recipes from LearnOpenGL, and working sokol + C code. Every example in this guide is compiled when the site is built.</p><div class="hero-actions"><a class="btn" href="01_one_frame.html">Start reading</a><a class="btn ghost" href="#the-map">See all 23 chapters</a></div></header><h2 id="what-this-is">What this is<a class="anchor" href="#what-this-is" aria-hidden="true">#</a></h2>
+<p>This is one book assembled from three sources that usually live apart:</p>
+<ul><li><strong>Real-Time Rendering, 4th edition (RTR)</strong> explains the model: what the pipeline does, why the math looks the way it does, and which tradeoffs are fundamental.</li><li><strong>LearnOpenGL (LO)</strong> turns the model into working OpenGL 3.3 code, one feature at a time.</li><li><strong>sokol</strong> is a set of single-file C headers that gives you the same capabilities with a modern, stateless API. Its header comments are effectively a second textbook, written by someone who has shipped a lot of renderers.</li></ul>
+<p>The goal is less total reading than the three sources separately, not more. Every chapter states the idea, shows the canonical implementation, then shows how the same thing is expressed in sokol, including where sokol deliberately differs from OpenGL.</p>
+<h2 id="the-mental-model-a-frame-is-a-funnel">The mental model: a frame is a funnel<a class="anchor" href="#the-mental-model-a-frame-is-a-funnel" aria-hidden="true">#</a></h2>
+<p>Everything in this guide hangs off one picture.</p>
+<p><img src="assets/pipeline.svg" alt="The real-time rendering pipeline as a funnel: CPU submission, vertices, triangles, fragments, merge, display" loading="lazy"></p>
+<p>Data shrinks and then explodes. A scene submits millions of vertices, they become hundreds of thousands of triangles, those cover millions of pixels, and the merge stage throws most of them away. Each stage has a different cost driver, which is why "make it faster" has no single answer.</p>
+<p>If you remember the funnel, the rest of the guide is filling in the boxes: what each stage can and cannot do, how to feed it, and how to stop feeding it things it does not need.</p>
+<h2 id="the-three-sources-and-what-each-is-good-for">The three sources, and what each is good for<a class="anchor" href="#the-three-sources-and-what-each-is-good-for" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th></th><th>Real-Time Rendering</th><th>LearnOpenGL</th><th>sokol</th></tr></thead><tbody><tr><td><strong>Role</strong></td><td>Theory and vocabulary</td><td>Concrete OpenGL recipe</td><td>Implementation and API</td></tr><tr><td><strong>Strengths</strong></td><td>Why techniques work, cost models, the full landscape</td><td>Exact steps, shader code, common gotchas</td><td>Clean object model, cross-platform, readable headers</td></tr><tr><td><strong>Weaknesses</strong></td><td>API-agnostic, no copy-paste code</td><td>Dated OpenGL, global state everywhere</td><td>Sparse prose; API changes between versions</td></tr><tr><td><strong>Best used for</strong></td><td>Deciding <em>what</em> to do</td><td>Learning <em>how</em> it was traditionally done</td><td>Shipping <em>something that runs</em></td></tr><tr><td><strong>In this guide</strong></td><td>Theory boxes</td><td>Practice boxes</td><td>Sokol boxes + compiled examples</td></tr></tbody></table></div>
+<p>The three fit together like this: RTR gives you the <em>map</em>, LO gives you a <em>worked route</em> through one particular city, and sokol gives you a <em>car with a different dashboard</em>. Same destination, different controls. The guide points out every place where a habit from the OpenGL route will steer you wrong in the sokol car.</p>
+<h2 id="the-map">The map<a class="anchor" href="#the-map" aria-hidden="true">#</a></h2>
+<p>Twenty-three chapters, grouped into five parts.</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Chapter</th><th>What you get</th></tr></thead><tbody><tr><td>01</td><td>One Frame, End to End</td><td>The four pipeline stages and who owns each one.</td></tr><tr><td>02</td><td>The GPU Is a Throughput Machine</td><td>SIMT, occupancy, bandwidth, overdraw, tile vs immediate.</td></tr><tr><td>03</td><td>Spaces and Transforms</td><td>Model to screen, matrices, perspective, normals.</td></tr><tr><td>04</td><td>Rasterization and the Merge</td><td>Coverage, depth, culling, stencil, blending, pipeline state.</td></tr><tr><td>05</td><td>Color, Light, and Displays</td><td>Linear light, sRGB, HDR, premultiplied alpha.</td></tr><tr><td>06</td><td>Shading Models and Lights</td><td>Lambert, Blinn-Phong, light types, multiple lights.</td></tr><tr><td>07</td><td>Physically Based Shading</td><td>BRDFs, GGX, Fresnel, metals vs dielectrics.</td></tr><tr><td>08</td><td>Texturing</td><td>UVs, filtering, mips, formats, image/view/sampler.</td></tr><tr><td>09</td><td>Normals, Bump, and Parallax</td><td>Tangent space, normal maps, parallax occlusion.</td></tr><tr><td>10</td><td>Shadows</td><td>Shadow maps, bias, PCF, cascades, cube shadows.</td></tr><tr><td>11</td><td>Image-Based Lighting</td><td>Environment maps, convolution, split-sum.</td></tr><tr><td>12</td><td>Global Illumination and AO</td><td>Rendering equation, SSAO, probes, lightmaps.</td></tr><tr><td>13</td><td>HDR, Tone Mapping, and Bloom</td><td>Float targets, exposure, ACES, bloom.</td></tr><tr><td>14</td><td>Post-Processing</td><td>The fullscreen pass pattern and the usual effects.</td></tr><tr><td>15</td><td>Antialiasing and Transparency</td><td>MSAA to TAA, alpha blending, sorting, OIT.</td></tr><tr><td>16</td><td>Deferred, Tiled, Clustered</td><td>G-buffers, light culling, when each wins.</td></tr><tr><td>17</td><td>Batching, Instancing, Culling, LOD</td><td>Draw-call economics, visibility, simplification.</td></tr><tr><td>18</td><td>Memory, Textures, and Compression</td><td>VRAM arithmetic, formats, bandwidth.</td></tr><tr><td>19</td><td>Profiling and the Playbook</td><td>Find the bottleneck, then fix it in order.</td></tr><tr><td>20</td><td>Sokol in One Sitting</td><td>The complete sokol object model and API.</td></tr><tr><td>21</td><td>LearnOpenGL to Sokol, Line by Line</td><td>Every recurring pattern, translated.</td></tr><tr><td>22</td><td>The Examples, Explained</td><td>Sixteen compiled programs, with source.</td></tr><tr><td>23</td><td>Cheat Sheet and Glossary</td><td>Formulas, tables, artifacts, terms.</td></tr></tbody></table></div>
+<h2 id="how-to-read-it">How to read it<a class="anchor" href="#how-to-read-it" aria-hidden="true">#</a></h2>
+<p><strong>Pass 1, the model (about two hours).</strong> Read 01, 03, 04, 20. You will be able to describe a frame and read any renderer's main loop.</p>
+<p><strong>Pass 2, the look (about four hours).</strong> Read 05 through 10 in order, running the matching example after each chapter. Change one number per example: roughness, bias, filter mode, light position. The code is small enough to break safely.</p>
+<p><strong>Pass 3, the frame (reference).</strong> Read 12 through 19 when a specific problem shows up: banding, shadow acne, too many draw calls, a frame that is GPU-bound. Chapter 23 is the index you keep open.</p>
+<p>If you only have an hour: 01, 04, 20, then 23.</p>
+<h2 id="the-compiled-examples">The compiled examples<a class="anchor" href="#the-compiled-examples" aria-hidden="true">#</a></h2>
+<p>Every example block in this guide is a real program under <code>examples/</code>, built by <code>build.py</code> against the pinned sokol headers in <code>vendor/sokol/</code> and a generated shader header. The build is part of building the document: if an example stops compiling, the site does not build.</p>
+<p>Sixteen programs cover the arc: triangle, uniforms, textures, camera, lighting, lighting maps, multiple lights, offscreen buffers, skybox, instancing, shadows, normal mapping, HDR bloom, deferred shading, PBR, and blending. Each is a single <code>main.c</code> plus one annotated <code>shader.glsl</code>, roughly 150-250 lines. They are meant to be read and hacked, not shipped.</p>
+<div class="code-block"><div class="code-lang">bash</div><pre class="code"><code>python3 build.py          # compile all examples, then write site/
+python3 build.py --serve  # same, then serve at localhost:<span class="tok-num">8000</span></code></pre></div>
+<h2 id="conventions">Conventions<a class="anchor" href="#conventions" aria-hidden="true">#</a></h2>
+<ul><li>Matrices are column-major, right-handed, clip space <code>z</code> in <code>[-1, 1]</code>. The shared math lives in <code>common/rg_math.h</code>.</li><li>C is C11, no external dependencies beyond X11/GL on Linux. Shaders are compiled offline by <code>sokol-shdc</code>.</li><li>"Fragment" and "pixel" are used interchangeably except where the distinction matters (coverage vs stored sample).</li><li>Numbers labeled <em>typical</em> are ranges, not measurements from your GPU.</li><li>API facts are pinned to sokol commit <code>09558a1</code> (21 Nov 2026). The API moved in 2025-2026; older tutorials will not match. The header comments in <code>vendor/sokol/</code> are the authority.</li></ul>
+      <div class="prevnext"><a class="next" href="01_one_frame.html"><span>Next</span>One Frame, End to End</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#what-this-is">What this is</a><a href="#the-mental-model-a-frame-is-a-funnel">The mental model: a frame is a funnel</a><a href="#the-three-sources-and-what-each-is-good-for">The three sources, and what each is good for</a><a href="#the-map">The map</a><a href="#how-to-read-it">How to read it</a><a href="#the-compiled-examples">The compiled examples</a><a href="#conventions">Conventions</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

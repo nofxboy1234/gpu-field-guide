@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HDR, Tone Mapping, and Bloom &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="active" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">The Frame</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>HDR, Tone Mapping, and Bloom</h1><p class="lede">Render in float, expose like a camera, then bend the highlights through a curve and a bloom chain.</p><div class="meta"><span><b>Part</b> The Frame</span><span><b>Chapter</b> 13</span><span><b>Sources</b> RTR ch. 8, 12; LO HDR, Bloom; sokol RGBA16F passes, example 13</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>An 8-bit buffer clips every value above one, so a bright window and a white wall become the same flat white. Render into a float target instead, scale by an exposure, and pass the result through a curve that trades highlight detail for contrast. Bloom then spreads the brightest pixels into their neighbors, which is how a monitor imitates glare it cannot produce.</p>
+<h2 id="eight-bits-is-the-problem">Eight bits is the problem<a class="anchor" href="#eight-bits-is-the-problem" aria-hidden="true">#</a></h2>
+<p>A normalized framebuffer clamps on write. If three lights sum to 4.0 at a pixel, the stored value is 1.0, and every such pixel is identical. You lose the shape of the highlight, the color of the light, and any chance of recovering it later.</p>
+<p>The fix is a floating-point color target. <code>RGBA16F</code> stores values well outside <code>[0,1]</code> with a 10-bit mantissa, roughly three decimal digits, plenty for display. <code>RGBA32F</code> doubles the bandwidth for precision you will not see after tone mapping.</p>
+<p>Bandwidth is the real bill. A 4K <code>RGBA16F</code> target is 3840 × 2160 × 8 bytes, about 63 MB. Writing it, reading it for bloom, and reading it again for tone mapping is several hundred MB of traffic per frame. That is why bloom runs on downsized copies.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Real-Time Rendering separates scene-referred radiance from display-referred values. Tone mapping is the transform between them, and its goal is image reproduction: produce the same perceptual impression as the scene, not preserve the numbers. Physical operations are only valid on the scene-referred side.</p></div></aside>
+<h2 id="exposure-is-a-camera-setting-not-a-light">Exposure is a camera setting, not a light<a class="anchor" href="#exposure-is-a-camera-setting-not-a-light" aria-hidden="true">#</a></h2>
+<p>Exposure is a linear scale applied before the tone curve. Doubling it is one stop. It is not a brightness slider: the curve is nonlinear, so scaling after it gives a different result.</p>
+<p>Manual exposure is normal: a value per environment or time of day. Automatic exposure estimates scene luminance and adapts toward it. The estimate is usually a log-average or a histogram median, computed from the previous frame to avoid a readback stall. A histogram is preferred because one bright specular pixel should not darken the whole image.</p>
+<p>The reference point is 18% gray. A photographic exposure is set so a mid-gray card maps to roughly 0.1 in display-referred units, and most filmic curves assume that; with an arbitrary exposure the contrast you get is accidental.</p>
+<h2 id="the-curve-decides-what-highlights-become">The curve decides what highlights become<a class="anchor" href="#the-curve-decides-what-highlights-become" aria-hidden="true">#</a></h2>
+<p>Tone mapping operators all compress the top end and leave the bottom mostly alone, but they differ in shape and color behavior.</p>
+<p>Reinhard is the one-liner: <code>x / (1 + x)</code>. It maps 1.0 to 0.5, never clips, and compresses everything smoothly, so bright values keep separating slowly and the image looks flat. It also desaturates darker values, a known weakness.</p>
+<p>The exponential variant, <code>1 - exp(-x * exposure)</code>, has a similar feel with an explicit exposure control and a harder approach to white.</p>
+<p>Filmic curves, including Duiker's and Hable's Uncharted 2 curve, add a toe and a shoulder around a linear mid-section. Blacks compress slightly, highlights roll off, and midtones gain contrast. That contrast counteracts the flattening of a bright scene on a dim display.</p>
+<p>ACES is a system, not a single curve: a reference rendering transform plus an output transform per display. Games use fitted approximations because the full transform is expensive. It gives a film-like shoulder and keeps hue shifts smaller than per-channel Reinhard.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL renders the scene into an <code>RGBA16F</code> framebuffer, then draws a fullscreen quad that samples it. It shows Reinhard as <code>hdrColor / (hdrColor + 1.0)</code> and an exposure version as <code>1.0 - exp(-hdrColor * exposure)</code>, followed by <code>pow(mapped, 1/2.2)</code>. It also points out that tone mapping at the end of the lighting shader works, but float intermediates are needed once bloom or other passes enter.</p></div></aside>
+<p>Applying the curve per channel is cheap and keeps output in gamut, but it shifts hue: a very bright orange goes yellow, then white. Applying it to luminance preserves hue and saturation but can push channels out of gamut, so you clamp or desaturate afterward. Pick one and be consistent; the difference shows on sunsets and fire.</p>
+<h2 id="grading-is-a-separate-step">Grading is a separate step<a class="anchor" href="#grading-is-a-separate-step" aria-hidden="true">#</a></h2>
+<p>Color grading is creative, not physical. A 3D lookup table maps input RGB to output RGB, and a 16×16×16 or 32×32×32 table is enough for smooth transforms. You author it by editing an identity ramp in an image editor and loading the result as a volume texture.</p>
+<p>Grade before tone mapping, on scene-referred values, if you want the curve to react to the graded image. That requires remapping the HDR range into <code>[0,1]</code> before the LUT lookup, often with a log or square-root curve. Grade after tone mapping if you want direct control over the final pixels. Real-Time Rendering notes the scene-referred approach gives higher fidelity, and that the tone curve can be baked into the LUT to save a pass.</p>
+<h2 id="bloom-is-a-blurred-copy-of-the-highlights">Bloom is a blurred copy of the highlights<a class="anchor" href="#bloom-is-a-blurred-copy-of-the-highlights" aria-hidden="true">#</a></h2>
+<p>Bloom imitates light scattering in the lens and the eye; it is not the same thing as HDR. The recipe:</p>
+<ol><li>Bright pass. Keep pixels above a threshold, scaled by a soft knee so the transition is not a hard edge.</li><li>Downsample. Halve the resolution a few times. This is both cheaper and a wider blur.</li><li>Blur. A separable Gaussian per level, or a small tent filter during upsample.</li><li>Add. Composite the blurred levels back onto the HDR image, then tone map.</li></ol>
+<p>A single full-resolution blur gives a uniform halo and costs a lot. A mip chain gives a wider falloff, because each level blurs a larger area, and the sum looks like real glare. The standard is five or six levels, blurred and added into the next coarser one on the way up.</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>bright = max(color - threshold, 0) with soft knee
+bloom  = sum of blurred mips, weighted
+final  = tonemap(color + bloom * intensity)</code></pre></div>
+<p>The threshold belongs in HDR space, above 1.0, so only actual highlights bloom. In an LDR pipeline you have to set it below 1.0, and then white walls and snow glow too.</p>
+<aside class="callout callout-warn"><div class="callout-label">WARN<span>Watch the order</span></div><div class="callout-body"><p>Bloom must be added to the scene-referred image before tone mapping, then the sum is tone mapped once. Tone mapping first and blooming the display-referred result gives a hazy image with clipped highlights and a halo around everything white. Tone mapping twice is worse.</p></div></aside>
+<p>Two artifacts are common. Fireflies: a subpixel light source flickers because it lands on different texels each frame, so clamp very bright pixels or average a 2×2 block before the bright pass. Flicker on camera cuts: the exposure and bloom adapt over time, so snap them on a cut rather than easing from the previous shot.</p>
+<p>Cost is bandwidth, not arithmetic. At 1440p a five-level bloom chain is typically a few tenths of a millisecond to a couple of milliseconds depending on format and width. Half-resolution starts and a small kernel are the usual budget choices.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the framing: scene-referred versus display-referred, exposure as a scale before the curve, why a sigmoid, why local tone mapping is rare, and how bloom is a bright-pass filter plus blur plus composite. LearnOpenGL supplies the concrete GL: an <code>RGBA16F</code> FBO, a fullscreen quad, Reinhard and exposure formulas, gamma at the end, and a bloom pass that writes a second bright color buffer through MRT before a two-pass Gaussian blur with ping-pong FBOs. sokol supplies the pass and resource plumbing.</p>
+<p>Example 13 is the whole chain. Color targets are <code>sg_image</code> objects created with <code>.usage.color_attachment</code>, sampled through separate views, and bound with samplers. Each bloom level is its own pass with its own attachment view.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Float targets and the swapchain</span></div><div class="callout-body"><p>A float target needs <code>.pixel_format = SG_PIXELFORMAT_RGBA16F</code> and <code>.usage.color_attachment = true</code>; its sampled view is a different <code>sg_view</code>, because an attachment view cannot be bound as a texture. There is no <code>glEnable(GL_FRAMEBUFFER_SRGB)</code>: request an sRGB swapchain with <code>.srgb = true</code> in <code>sapp_desc</code>, or apply the encode in the shader and keep the swapchain linear.</p></div></aside>
+<p>That choice bites when porting. If the swapchain is sRGB, the hardware encodes on write, so the tone-mapping shader outputs linear values. If it is not, the shader must do the <code>pow(1/2.2)</code> itself. Doing both washes the image out.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Store light in float, expose it linearly, and compress it once with a curve that has a shoulder. Bloom is just the part of the image above the threshold, blurred and added back before that curve.</p>
+      <div class="prevnext"><a href="12_gi_ao.html"><span>Previous</span>Global Illumination and Ambient Occlusion</a><a class="next" href="14_post_processing.html"><span>Next</span>Post-Processing</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#eight-bits-is-the-problem">Eight bits is the problem</a><a href="#exposure-is-a-camera-setting-not-a-light">Exposure is a camera setting, not a light</a><a href="#the-curve-decides-what-highlights-become">The curve decides what highlights become</a><a href="#grading-is-a-separate-step">Grading is a separate step</a><a href="#bloom-is-a-blurred-copy-of-the-highlights">Bloom is a blurred copy of the highlights</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deferred, Tiled, and Clustered Shading &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="active" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Performance</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Deferred, Tiled, and Clustered Shading</h1><p class="lede">Decouple visibility from lighting with a G-buffer, then cull lights per tile or cluster.</p><div class="meta"><span><b>Part</b> Performance</span><span><b>Chapter</b> 16</span><span><b>Sources</b> RTR ch. 20; LO Deferred Shading; sokol multiple render targets</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>Forward shading runs your material and every light once per covered fragment, including fragments that later get hidden. Deferred shading stores surface properties in a G-buffer first, then lights each visible pixel once. Tiled and clustered shading add per-region light lists so the lighting pass only sees lights that can matter. Pick by light count, overdraw, MSAA, and transparency.</p>
+<h2 id="forward-shading-pays-for-fragments-it-later-throws-away">Forward shading pays for fragments it later throws away<a class="anchor" href="#forward-shading-pays-for-fragments-it-later-throws-away" aria-hidden="true">#</a></h2>
+<p>In forward shading you bind a shader, draw an object, and the fragment stage computes the final color. If the object sits behind a wall, its fragments are rejected only after the vertex stage, triangle setup, and often the fragment shader have run. At depth complexity 4 you shade the same pixel four times to keep one result.</p>
+<p>Lighting makes it worse. Either one shader loops over every light, or you draw the object once per light and blend. Neither scales to hundreds of lights, and the shader has to encode every material and light combination, so you compile variants and switch programs as you draw.</p>
+<p>Forward shading keeps MSAA and blending cheap, because both fall out of the hardware, and it writes only the final color, so bandwidth is low.</p>
+<h2 id="a-g-buffer-is-a-surface-description-in-textures">A G-buffer is a surface description in textures<a class="anchor" href="#a-g-buffer-is-a-surface-description-in-textures" aria-hidden="true">#</a></h2>
+<p>Deferred shading splits the frame in two. The geometry pass rasterizes opaque objects and writes surface parameters instead of color: position or depth, normal, albedo, roughness, material IDs. Those targets are the G-buffer, short for geometric buffer. The lighting pass draws a fullscreen triangle and shades each pixel from those textures.</p>
+<p>Real-Time Rendering, Chapter 20, reports three to five render targets as typical, with some systems using eight. Every extra target is written in the geometry pass and read in the lighting pass, so it costs memory and bandwidth.</p>
+<div class="table-wrap"><table><thead><tr><th>Target</th><th>Format</th><th>Contents</th><th>Bytes/pixel</th></tr></thead><tbody><tr><td>0</td><td>RGBA16F</td><td>world normal, unused alpha</td><td>8</td></tr><tr><td>1</td><td>RGBA8</td><td>albedo RGB, AO in alpha</td><td>4</td></tr><tr><td>2</td><td>RGBA8</td><td>metallic, roughness, material ID</td><td>4</td></tr><tr><td>depth</td><td>D24S8</td><td>depth, stencil</td><td>4</td></tr></tbody></table></div>
+<p>At 1080p that is 20 bytes per pixel for the color targets: about 41.5 MB. Writing it once and reading it once moves 83 MB per frame, near 5 GB/s at 60 Hz, before any shading. Fat G-buffers are the usual reason deferred loses on a bandwidth-bound GPU.</p>
+<p>Shrink them instead. Reconstruct world position from depth. Store the normal as two octahedral-encoded 16-bit values and rebuild the third. Pack albedo and ambient occlusion together, and put specular or roughness in a spare channel.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Chapter 20 defines deferred shading as performing all visibility and surface evaluation before any lighting, and the G-buffer is what makes that decoupling possible. The book is blunt that the naive version, one fullscreen pass per light, can be slower than forward shading because of the extra writes and reads.</p></div></aside>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx</span></div><div class="callout-body"><p>sokol example 14 (deferred shading) creates three color images plus a depth image, then makes attachment views for the geometry pass and texture views of the color images for the lighting pass. The geometry pipeline sets <code>.color_count = 3</code> with one <code>.colors[i].pixel_format</code> per target, and sokol validates that count and those formats against the pass attachments.</p></div></aside>
+<h2 id="the-lighting-pass-is-a-screen-space-shader-with-many-texture-reads">The lighting pass is a screen-space shader with many texture reads<a class="anchor" href="#the-lighting-pass-is-a-screen-space-shader-with-many-texture-reads" aria-hidden="true">#</a></h2>
+<p>The simplest lighting pass draws one fullscreen triangle, loops over all lights, samples the G-buffer once, and writes HDR color. Cost scales with pixels times lights, and every pixel pays even when the light is far away.</p>
+<p>Light volumes fix most of that. Draw a sphere or cone around each light, or scissor a screen-space quad, and let the depth test against G-buffer depth reject hidden pixels. Additive blending accumulates the result, and the touched set drops sharply.</p>
+<p>LearnOpenGL implements the minimal version: three attachments, <code>glDrawBuffers(3, attachments)</code>, and one screen quad looping over 32 lights. It packs albedo and specular into one RGBA texture, the first lesson in G-buffer budgeting.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL's lighting pass is deliberately plain: no per-light volumes, just one screen quad. That is the right first implementation because it isolates the G-buffer from the light-culling problem.</p></div></aside>
+<h2 id="two-things-deferred-cannot-do-msaa-and-transparency">Two things deferred cannot do: MSAA and transparency<a class="anchor" href="#two-things-deferred-cannot-do-msaa-and-transparency" aria-hidden="true">#</a></h2>
+<p>Basic deferred stores one surface per pixel, so it cannot blend and cannot cheaply antialias. MSAA would need N sets of surface parameters per pixel, multiplying memory and fill cost. Production answers are temporal antialiasing, edge detection plus forward shading for edge pixels, or a different renderer.</p>
+<p>Transparency fails for the same reason: the lighting pass has one depth and one normal. The usual fix is a forward pass after deferred lighting, using the same light lists or a subset of lights.</p>
+<p>LearnOpenGL shows the missing step: blit the G-buffer depth into the default framebuffer with <code>glBlitFramebuffer</code>, then forward-render the light cubes so they respect scene depth.</p>
+<p>Sokol has no default framebuffer object to blit into. Keep the frame offscreen: render geometry into a color and depth image, light into a second color image, then begin another pass on those same color and depth attachments with a load action and draw transparent objects forward. A final pass samples the color image into the swapchain.</p>
+<aside class="callout callout-warn"><div class="callout-label">WARN</div><div class="callout-body"><p>If you skip the depth handoff, transparent objects and debug gizmos draw on top of everything. The symptom looks like a broken depth test, but the real cause is a missing pass.</p></div></aside>
+<h2 id="tiles-and-clusters-cull-lights-not-surfaces">Tiles and clusters cull lights, not surfaces<a class="anchor" href="#tiles-and-clusters-cull-lights-not-surfaces" aria-hidden="true">#</a></h2>
+<p>Tiled shading divides the screen into square tiles, typically 32 by 32 pixels, and builds a light list per tile. A tile has no depth, so a light behind the visible surface still lands in the list. Implementations add the tile's depth range: HalfZ splits it in two, and 2.5D culling splits it into cells and compares bitmasks.</p>
+<p>Tiled deferred applies the whole list in one pass: each pixel reads the G-buffer once, loops over its tile's lights, and writes once. That is one read and one write per pixel instead of one per light, and every fragment in a tile runs the same loop, which keeps warps coherent.</p>
+<p>Forward+ is the same classification with a different consumer. Draw a depth prepass, classify lights into tiles, then forward-shade with the per-tile list. You keep MSAA, blending, and material variety, and you pay for one extra geometry pass.</p>
+<p>Clustered shading divides the view frustum into three-dimensional cells, sometimes called froxels, from frustum voxels. The usual grid is 64 by 64 pixel tiles with 16 or 32 depth slices, distributed exponentially in view space so distant cells stay roughly cubic. RTR notes Just Cause 3 uses 16 slices, Unreal 32. The list build ignores scene geometry, so it survives depth discontinuities and covers transparent and volumetric objects.</p>
+<p>The cost is the list build, memory per cell, and shaders that loop over a variable-length list.</p>
+<h2 id="pick-by-lights-overdraw-and-features-you-cannot-lose">Pick by lights, overdraw, and features you cannot lose<a class="anchor" href="#pick-by-lights-overdraw-and-features-you-cannot-lose" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th></th><th>Forward</th><th>Deferred</th><th>Tiled/clustered deferred</th><th>Forward+</th></tr></thead><tbody><tr><td>Geometry passes</td><td>1</td><td>1</td><td>1</td><td>1-2</td></tr><tr><td>Light pass</td><td>in material shader</td><td>one per light</td><td>one</td><td>one</td></tr><tr><td>Transparency</td><td>easy</td><td>forward fallback</td><td>forward fallback</td><td>easy</td></tr><tr><td>MSAA</td><td>built in</td><td>hard</td><td>hard</td><td>built in</td></tr><tr><td>Bandwidth</td><td>low</td><td>high</td><td>medium</td><td>low</td></tr><tr><td>Small triangles</td><td>slow</td><td>fast</td><td>fast</td><td>slow</td></tr><tr><td>Many lights</td><td>poor</td><td>good</td><td>best</td><td>best</td></tr></tbody></table></div>
+<p>Use forward when lights are few, transparency and MSAA matter, and overdraw is low. Use deferred when lights are many, overdraw is high, and materials share one lighting model. Use forward+ when you want many lights and MSAA. On mobile tile GPUs, deferred can keep the G-buffer in tile memory, which changes the bandwidth math, but tile memory is small.</p>
+<p>When material variety and overdraw dominate, look at deferred texturing. A visibility buffer stores a triangle ID and an instance ID per pixel, as little as 32 bits, and the shading pass fetches vertex data and computes barycentrics itself. It trades bandwidth for ALU work, the trade RTR recommends when compute outgrows bandwidth.</p>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>Lighting pass dominates at 4K</td><td>G-buffer bandwidth</td><td>reconstruct position, pack normals, drop targets</td></tr><tr><td>Adding lights costs, adding triangles does not</td><td>every pixel loops over every light</td><td>tile or cluster light lists</td></tr><tr><td>Edges shimmer after switching to deferred</td><td>no MSAA</td><td>TAA, FXAA, or forward pass for edges</td></tr><tr><td>Glass draws over solid geometry</td><td>depth not handed to the forward pass</td><td>reuse the depth attachment, blend in order</td></tr><tr><td>Banding in dark gradients</td><td>8-bit lighting target</td><td>RGBA16F target, tone map once at the end</td></tr></tbody></table></div>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>RTR gives you the model: visibility first, shading second, then light lists per region. Chapter 20 is careful about the trade, not just the technique. The separation only pays when the savings beat the extra G-buffer traffic.</p>
+<p>LearnOpenGL gives you the smallest working recipe: three attachments, <code>glDrawBuffers</code>, two values packed into one RGBA texture, one fullscreen lighting quad, and a depth blit before the forward pass.</p>
+<p>sokol gives you the same pieces as immutable objects. An image is storage, a view is how you look at it, and the pipeline declares how many targets it writes. The change from GL is that there is no framebuffer object to bind and no <code>glDrawBuffers</code>. You hand the pass its attachment views, and <code>color_count</code> has to agree.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Deferred shading buys you one lighting evaluation per visible pixel at the price of a large round trip through memory. Tile or cluster the lights before you blame the GPU, and keep a forward path for the pixels that need blending or MSAA.</p>
+      <div class="prevnext"><a href="15_antialiasing_transparency.html"><span>Previous</span>Antialiasing and Transparency</a><a class="next" href="17_batching_culling.html"><span>Next</span>Batching, Instancing, Culling, and LOD</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#forward-shading-pays-for-fragments-it-later-throws-away">Forward shading pays for fragments it later throws away</a><a href="#a-g-buffer-is-a-surface-description-in-textures">A G-buffer is a surface description in textures</a><a href="#the-lighting-pass-is-a-screen-space-shader-with-many-texture-reads">The lighting pass is a screen-space shader with many texture reads</a><a href="#two-things-deferred-cannot-do-msaa-and-transparency">Two things deferred cannot do: MSAA and transparency</a><a href="#tiles-and-clusters-cull-lights-not-surfaces">Tiles and clusters cull lights, not surfaces</a><a href="#pick-by-lights-overdraw-and-features-you-cannot-lose">Pick by lights, overdraw, and features you cannot lose</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

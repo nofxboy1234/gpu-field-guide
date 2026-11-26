@@ -1,0 +1,4 @@
+build/
+.cache/
+examples/*/shader.glsl.h
+*.o

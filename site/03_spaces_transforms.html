@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spaces and Transforms &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="active" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Foundations</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Spaces and Transforms</h1><p class="lede">Track a vertex from model space to clip space, and know which matrix does what and why.</p><div class="meta"><span><b>Part</b> Foundations</span><span><b>Chapter</b> 03</span><span><b>Sources</b> RTR ch. 4; LO Transformations, Coordinate Systems, Camera, Shaders; sokol_gfx.h</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A vertex is only meaningful inside a coordinate space. Rendering moves it through a chain of spaces, one 4 by 4 matrix per move. Get the order and the convention right and the math disappears into one multiply per vertex. Get them wrong and everything looks almost right, which is worse.</p>
+<h2 id="a-vertex-visits-five-spaces">A vertex visits five spaces<a class="anchor" href="#a-vertex-visits-five-spaces" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering names the spaces and the transforms between them. A model starts in model space, is placed into world space by the model transform, is re-expressed relative to the camera by the view transform, and is projected into clip space. After clipping, perspective division produces normalized device coordinates, and the viewport maps those to window coordinates.</p>
+<p>LearnOpenGL uses the same five names, and its vertex shader is the chain in one line: <code>gl_Position = projection * view * model * vec4(aPos, 1.0)</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Space</th><th>What a position means</th><th>Transform to next space</th><th>Who applies it</th></tr></thead><tbody><tr><td>Model / local</td><td>Relative to the mesh origin</td><td>Model matrix</td><td>Your code, per object</td></tr><tr><td>World</td><td>Relative to the scene origin</td><td>View matrix</td><td>Your code, per camera</td></tr><tr><td>View / eye</td><td>Camera at origin, looking down -z</td><td>Projection matrix</td><td>Your code, per camera</td></tr><tr><td>Clip</td><td>Homogeneous, before divide</td><td>Perspective divide</td><td>GPU, fixed function</td></tr><tr><td>NDC</td><td>Visible range after divide</td><td>Viewport transform</td><td>GPU, fixed function</td></tr><tr><td>Window</td><td>Pixels plus depth</td><td>Display scanout</td><td>GPU and display</td></tr></tbody></table></div>
+<p>Each space exists because some operation is simpler there: modeling in model space, placement in world space, clipping in a canonical cube, rasterization in window coordinates.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Chapter 4 treats a transform as an operation on points, vectors, or colors, and stresses that concatenation is order-dependent but associative. The model-view-projection chain carries one consistent coordinate system through the pipeline.</p></div></aside>
+<h2 id="column-major-and-why-trs-is-trs">Column-major, and why TRS is TRS<a class="anchor" href="#column-major-and-why-trs-is-trs" aria-hidden="true">#</a></h2>
+<p>The examples use column vectors: a point is a column, and a matrix multiplies it on the left. With that convention the composite is <code>C = T * R * S</code>, and the rightmost matrix applies first. A point is scaled, then rotated, then translated. Read left to right, the letters spell composition order; read right to left, application order.</p>
+<p>Column-major is also a storage statement. The sixteen floats hold columns consecutively, so translation sits at indices 12, 13, and 14, not 3, 7, and 11. Real-Time Rendering notes that row-major notation, used by DirectX, reverses the reading order but describes the same transform. The confusion is notational, but the layout matters when you upload to a uniform block.</p>
+<p>Matrix multiplication does not commute. Rotating then translating is not translating then rotating. Real-Time Rendering's scale-and-rotate example makes the difference visible. This is why a scene graph composes parent transforms before child transforms, and why a camera's inverse is not its transpose unless it is a pure rotation.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL builds the model matrix with GLM by starting from <code>glm::mat4(1.0f)</code> and multiplying in <code>glm::translate</code>, <code>glm::rotate</code>, and <code>glm::scale</code>. GLM stores column-major matrices, so its <code>model * vec4(position, 1.0)</code> matches the shader's expectation directly. The Camera page derives the basis and then calls <code>glm::lookAt</code> with the position, target, and up vector, and the Coordinate Systems page shows <code>glm::perspective</code> and <code>glm::ortho</code> producing clip-space transforms.</p></div></aside>
+<h2 id="why-w-exists">Why w exists<a class="anchor" href="#why-w-exists" aria-hidden="true">#</a></h2>
+<p>Homogeneous coordinates add a fourth component so translation becomes a matrix multiply and perspective becomes linear in four dimensions. A point is <code>(x, y, z, 1)</code>; a direction is <code>(x, y, z, 0)</code>. Translation leaves the direction unchanged because its w is zero, which is why normals and light directions must not be translated.</p>
+<p>A perspective projection writes something proportional to view-space depth into w. The vertex shader outputs clip coordinates, and the hardware divides x, y, and z by w after clipping. That division is what makes distant objects smaller. Clipping happens before the divide, in clip space, against the volume <code>-w &lt;= x, y, z &lt;= w</code>, because dividing first would lose the information needed to clip a primitive that crosses the near plane.</p>
+<p>Perspective division is also why interpolated attributes need correction. A varying divided by w interpolates linearly in screen space, and dividing interpolated <code>a/w</code> by interpolated <code>1/w</code> recovers the perspective-correct value. The next chapter does the arithmetic; the reason lives here: w is not a spare component.</p>
+<h2 id="projection-decides-what-w-and-depth-mean">Projection decides what w and depth mean<a class="anchor" href="#projection-decides-what-w-and-depth-mean" aria-hidden="true">#</a></h2>
+<p>An orthographic matrix maps an axis-aligned box to the canonical cube and leaves w at 1; parallel lines stay parallel. A perspective matrix maps a frustum to the same cube and sets w from depth; parallel lines converge. Real-Time Rendering derives both from six planes.</p>
+<p>The depth convention differs by API. OpenGL maps near to -1 and far to +1 in NDC. DirectX and Metal map near to 0 and far to +1. sokol-shdc's GLSL 430 target follows the GL convention, and sokol's notes say to use the projection helpers in <code>common/rg_math.h</code>. Your projection matrix is yours; sokol does not repair a matrix built for the wrong clip range.</p>
+<p>A practical consequence: the near plane controls depth precision far more than the far plane. Pushing near from 0.1 to 1.0 gives roughly ten times the precision at a given distance. That is covered in the next chapter, but it is a transform decision, made here.</p>
+<aside class="callout callout-warn"><div class="callout-label">WARN<span>Row-major uploads</span></div><div class="callout-body"><p>If you build matrices row-major and upload them to a shader that expects column-major, the result is a transposed matrix. Translation lands in the wrong place, and the object may disappear or shear. Check the layout at the upload boundary, not after the image looks wrong.</p></div></aside>
+<h2 id="not-everything-transforms-like-a-position">Not everything transforms like a position<a class="anchor" href="#not-everything-transforms-like-a-position" aria-hidden="true">#</a></h2>
+<p>A normal is perpendicular to a surface, not a position. Under nonuniform scaling, transforming it by the model matrix tilts it away from the surface. The correct transform is the inverse transpose of the upper-left 3 by 3, then normalize. For rotation or uniform scale, the model matrix itself works, because the inverse transpose reduces to a rotation plus a scale. Tangents follow the surface, so they use the model matrix directly. Real-Time Rendering makes this distinction explicitly.</p>
+<p>A look-at matrix builds a camera basis. Given eye position <code>c</code>, target <code>l</code>, and an up hint, compute the backward vector <code>v = normalize(c - l)</code>, the right vector <code>r = normalize(cross(up, v))</code>, and the corrected up <code>u = cross(v, r)</code>. The view matrix puts <code>r</code>, <code>u</code>, and <code>v</code> in the rows of the rotation block and translates by the negated dot products. LearnOpenGL derives the same basis in its Camera page and then hands the three vectors to <code>glm::lookAt</code>.</p>
+<p>A quaternion is four numbers representing a rotation. It composes rotations without gimbal lock and interpolates cleanly with slerp, which is why animation systems use it. You do not need the derivation: convert to a matrix before upload and slerp between keys. Real-Time Rendering covers the algebra in Section 4.3.</p>
+<h2 id="sokol-has-no-math-library">Sokol has no math library<a class="anchor" href="#sokol-has-no-math-library" aria-hidden="true">#</a></h2>
+<p>sokol_gfx has no vectors, no matrices, and no camera. It uploads bytes. The compiled examples carry a small math header, <code>common/rg_math.h</code>, with a column-major <code>mat4</code>, right-handed spaces, and projection helpers that produce GL-style clip depth. The CPU composes model, view, and projection into one matrix and sends it to the shader.</p>
+<div class="code-block"><div class="code-lang">glsl</div><pre class="code"><code><span class="tok-kw">layout</span>(<span class="tok-kw">binding</span>=<span class="tok-num">0</span>, <span class="tok-kw">std140</span>) <span class="tok-kw">uniform</span> vs_params {
+    <span class="tok-kw">mat4</span> mvp;
+};</code></pre></div>
+<p>The matching CPU struct is one <code>float mvp[16]</code>, applied with <code>sg_apply_uniforms(UB_vs_params, ...)</code>. Example 01 does this with an identity matrix; example 04 does it with a camera. One matrix per draw is enough for static geometry. When lighting needs the model matrix separately, add a second block and keep the same convention on both sides.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx.h</span></div><div class="callout-body"><p>Uniform block layout comes from the generated shader header, including the generated <code>UB_</code> slot indices and the CPU-side std140 struct. <code>sg_apply_uniforms</code> requires the range size to equal the block size exactly. Matrices follow std140's column layout, so a column-major <code>mat4</code> uploads without repacking.</p></div></aside>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the mathematics: why transforms are matrices, why order matters, why w exists, and what the inverse transpose does for normals.</p>
+<p>LearnOpenGL supplies the working recipe in GLM: build a model matrix from translate, rotate, and scale, a view matrix with look-at, and a projection with perspective or ortho, then multiply projection, view, model. It names the five spaces and shows them in one vertex-shader line.</p>
+<p>sokol supplies the boundary. It does not own the math, so the examples use a local <code>mat4</code> header and upload a finished matrix. What changes from OpenGL is where the matrix lives: not a global location set by <code>glUniformMatrix4fv</code>, but a std140 block applied to a pipeline, with the slot index generated by sokol-shdc.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A vertex travels model, world, view, clip, NDC, window, and every step is a matrix plus one divide by w. Keep the convention column-major and the composition order right, and the rest is bookkeeping.</p>
+      <div class="prevnext"><a href="02_gpu_throughput.html"><span>Previous</span>The GPU Is a Throughput Machine</a><a class="next" href="04_rasterization_merge.html"><span>Next</span>Rasterization and the Merge</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#a-vertex-visits-five-spaces">A vertex visits five spaces</a><a href="#column-major-and-why-trs-is-trs">Column-major, and why TRS is TRS</a><a href="#why-w-exists">Why w exists</a><a href="#projection-decides-what-w-and-depth-mean">Projection decides what w and depth mean</a><a href="#not-everything-transforms-like-a-position">Not everything transforms like a position</a><a href="#sokol-has-no-math-library">Sokol has no math library</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

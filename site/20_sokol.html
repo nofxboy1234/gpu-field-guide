@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sokol in One Sitting &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="active" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Sokol</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Sokol in One Sitting</h1><p class="lede">The complete sokol object model, from sapp_desc to sg_commit, with the 2026 API changes.</p><div class="meta"><span><b>Part</b> Sokol</span><span><b>Chapter</b> 20</span><span><b>Sources</b> sokol_app.h, sokol_gfx.h, sokol_glue.h, sokol-shdc docs; sokol commit 09558a1</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>sokol is three small libraries pretending to be one: <code>sokol_app.h</code> owns the window and input, <code>sokol_gfx.h</code> owns the GPU, and <code>sokol_glue.h</code> connects them. There is no global GL state to manage. Resources are immutable objects, a pipeline captures the entire render state, and a frame is a pass with bindings and draws followed by <code>sg_commit()</code>.</p>
+<p>The 2026 API is stricter than the tutorials you will find online. Images, views, and samplers are separate objects. <code>sg_update_buffer</code> and <code>sg_append_buffer</code> are gone. Buffers are immutable after creation unless you explicitly create them for writing. This chapter is the version that actually compiles with the headers in <code>vendor/sokol/</code>.</p>
+<h2 id="one-file-one-backend-one-context">One file, one backend, one context<a class="anchor" href="#one-file-one-backend-one-context" aria-hidden="true">#</a></h2>
+<p>sokol is header-only. Exactly one C file defines the implementations before including the headers:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-pre">#define SOKOL_IMPL</span>
+<span class="tok-pre">#define SOKOL_GLCORE          // or SOKOL_D3D11 / SOKOL_METAL / SOKOL_VULKAN / SOKOL_WGPU</span>
+<span class="tok-pre">#include "sokol_app.h"</span>
+<span class="tok-pre">#include "sokol_gfx.h"</span>
+<span class="tok-pre">#include "sokol_glue.h"</span>
+<span class="tok-pre">#include "sokol_log.h"</span></code></pre></div>
+<p>The backend is chosen at compile time, not at runtime. That is why shaders ship as a header containing source or bytecode for several backends, and why <code>sg_query_backend()</code> exists: the generated shader desc function needs to know which one to return. On Linux the link line is <code>-lX11 -lGL -lXcursor -lXi -lm -ldl -lpthread</code>.</p>
+<p><code>sokol_main()</code> replaces <code>main()</code>. You return a <code>sapp_desc</code> describing the window and callbacks, and sokol_app runs the platform event loop:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-typ">sapp_desc</span> sokol_main(<span class="tok-kw">int</span> argc, <span class="tok-kw">char</span>* argv[]) {
+    <span class="tok-kw">return</span> (<span class="tok-typ">sapp_desc</span>){
+        .init_cb = init, .frame_cb = frame, .cleanup_cb = cleanup,
+        .event_cb = event,
+        .width = <span class="tok-num">1000</span>, .height = <span class="tok-num">700</span>,
+        .window_title = <span class="tok-str">"My renderer"</span>,
+        .sample_count = <span class="tok-num">4</span>,             <span class="tok-com">// MSAA on the default framebuffer</span>
+        .logger.func = slog_func,      <span class="tok-com">// without this, sokol is silent</span>
+    };
+}</code></pre></div>
+<p>Three rules cover most of sokol_app:</p>
+<ul><li><code>init_cb</code> runs once, after the GPU context exists. Create every resource here.</li><li><code>frame_cb</code> runs once per frame. Draw one frame and return; never loop inside it.</li><li><code>cleanup_cb</code> runs before the context dies. Call <code>sg_shutdown()</code> there.</li></ul>
+<p>Everything else is input and windowing: <code>sapp_width()</code> and <code>sapp_height()</code> are drawable pixels, <code>sapp_dpi_scale()</code> is for UI sizing, <code>sapp_frame_duration()</code> is the smoothed frame time in seconds, <code>sapp_lock_mouse()</code> gives you FPS-style look, and <code>event_cb</code> receives key, mouse, touch, resize, and focus events. There is no polling API; you latch key state yourself in the event callback.</p>
+<h2 id="the-object-graph">The object graph<a class="anchor" href="#the-object-graph" aria-hidden="true">#</a></h2>
+<p>sokol_gfx has six resource types. Learn the graph once and the API stops surprising you.</p>
+<div class="table-wrap"><table><thead><tr><th>Object</th><th>Created with</th><th>What it is</th><th>Bound as</th></tr></thead><tbody><tr><td><code>sg_buffer</code></td><td><code>sg_make_buffer</code></td><td>Vertex, index, storage, or staging memory</td><td><code>sg_bindings.vertex_buffers[]</code>, <code>.index_buffer</code></td></tr><tr><td><code>sg_image</code></td><td><code>sg_make_image</code></td><td>Raw pixels or depth storage; not sampled directly</td><td>Not bound directly</td></tr><tr><td><code>sg_view</code></td><td><code>sg_make_view</code></td><td>A typed window onto an image: texture, color target, depth target, storage</td><td><code>sg_bindings.views[]</code> or pass attachments</td></tr><tr><td><code>sg_sampler</code></td><td><code>sg_make_sampler</code></td><td>Filtering and wrapping rules</td><td><code>sg_bindings.samplers[]</code></td></tr><tr><td><code>sg_shader</code></td><td><code>sg_make_shader</code></td><td>Compiled program plus its interface description</td><td>Pipeline</td></tr><tr><td><code>sg_pipeline</code></td><td><code>sg_make_pipeline</code></td><td>Shader + vertex layout + all fixed-function state</td><td><code>sg_apply_pipeline</code></td></tr></tbody></table></div>
+<p>The image/view/sampler split is the biggest difference from OpenGL. In GL, <code>glBindTexture</code> bundles storage, format, filtering, and wrapping into one object. In sokol you compose them:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-typ">sg_image</span> img = sg_make_image(&amp;(sg_image_desc){
+    .width = <span class="tok-num">256</span>, .height = <span class="tok-num">256</span>,
+    .pixel_format = SG_PIXELFORMAT_RGBA8,
+    .data = SG_RANGE(pixels),
+});
+<span class="tok-typ">sg_view</span> tex = sg_make_view(&amp;(sg_view_desc){ .<span class="tok-kw">texture</span> = { .image = img } });
+<span class="tok-typ">sg_sampler</span> smp = sg_make_sampler(&amp;(sg_sampler_desc){
+    .min_filter = SG_FILTER_LINEAR, .mag_filter = SG_FILTER_LINEAR,
+    .mipmap_filter = SG_FILTER_LINEAR,
+    .wrap_u = SG_WRAP_REPEAT, .wrap_v = SG_WRAP_REPEAT,
+});</code></pre></div>
+<p>One image can back several views: a texture view for sampling, a color-attachment view for rendering, and another texture view for a different mip range. That is how you render to a texture without a separate "framebuffer object".</p>
+<p>Buffers are just data plus usage flags:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-typ">sg_buffer</span> vbuf = sg_make_buffer(&amp;(sg_buffer_desc){ .data = SG_RANGE(vertices) });
+<span class="tok-typ">sg_buffer</span> ibuf = sg_make_buffer(&amp;(sg_buffer_desc){
+    .usage = { .index_buffer = <span class="tok-kw">true</span> },
+    .data = SG_RANGE(indices),
+});</code></pre></div>
+<h2 id="the-frame">The frame<a class="anchor" href="#the-frame" aria-hidden="true">#</a></h2>
+<p>A frame is a sequence of passes. Each pass has load/store actions, one or more color attachments (or a swapchain), and optional depth-stencil. Inside a pass you apply a pipeline, apply bindings, apply uniforms, and draw.</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code>sg_begin_pass(&amp;(<span class="tok-typ">sg_pass</span>){
+    .action = {
+        .colors[<span class="tok-num">0</span>] = { .load_action = SG_LOADACTION_CLEAR,
+                       .clear_value = { <span class="tok-num">0.05f</span>, <span class="tok-num">0.06f</span>, <span class="tok-num">0.08f</span>, <span class="tok-num">1.0f</span> } },
+        .depth = { .load_action = SG_LOADACTION_CLEAR, .clear_value = <span class="tok-num">1.0f</span> },
+    },
+    .swapchain = sglue_swapchain(),
+});
+sg_apply_pipeline(pip);
+sg_apply_bindings(&amp;(<span class="tok-typ">sg_bindings</span>){
+    .vertex_buffers[<span class="tok-num">0</span>] = vbuf,
+    .index_buffer = ibuf,
+    .views[<span class="tok-num">0</span>] = tex,
+    .samplers[<span class="tok-num">0</span>] = smp,
+});
+sg_apply_uniforms(UB_vs_params, &amp;(<span class="tok-typ">sg_range</span>){ .ptr = &amp;params, .size = <span class="tok-kw">sizeof</span>(params) });
+sg_draw(<span class="tok-num">0</span>, num_indices, <span class="tok-num">1</span>);
+sg_end_pass();
+sg_commit();</code></pre></div>
+<p>Four details cause most beginner bugs:</p>
+<ul><li><strong>Bindings do not survive a pipeline change.</strong> <code>sg_apply_pipeline</code> invalidates bindings, even if the new pipeline has the same layout. Apply bindings after every pipeline.</li><li><strong><code>sg_apply_uniforms</code> takes an exact size.</strong> The range size must equal the uniform block size declared in the shader desc. The generated header gives you a struct with exactly that size; use it.</li><li><strong><code>sg_draw(base, count, instances)</code> is the only draw call.</strong> Indexed vs non-indexed comes from the pipeline's <code>index_type</code>. Instanced rendering is the third argument.</li><li><strong><code>sg_commit</code> ends the frame.</strong> It is not optional and not per pass. Forgetting it produces a frame that looks one frame stale or never presents.</li></ul>
+<p>For an offscreen pass, replace <code>.swapchain</code> with explicit attachment views:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code>sg_begin_pass(&amp;(<span class="tok-typ">sg_pass</span>){
+    .action = { .colors[<span class="tok-num">0</span>] = { .load_action = SG_LOADACTION_CLEAR,
+                               .clear_value = { <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">1</span> } } },
+    .attachments = { .colors[<span class="tok-num">0</span>] = color_view, .depth_stencil = depth_view },
+});</code></pre></div>
+<p>The images behind those views must have been created with the matching usage flags: <code>.usage.color_attachment</code> or <code>.usage.depth_stencil_attachment</code>. sokol validates this and panics if you get it wrong, which is a feature.</p>
+<h2 id="pipelines-are-the-whole-state">Pipelines are the whole state<a class="anchor" href="#pipelines-are-the-whole-state" aria-hidden="true">#</a></h2>
+<p>A pipeline bakes together everything OpenGL would have set with twenty calls:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code>pip = sg_make_pipeline(&amp;(sg_pipeline_desc){
+    .shader = shd,
+    .<span class="tok-kw">layout</span> = {
+        .buffers[<span class="tok-num">0</span>].stride = <span class="tok-kw">sizeof</span>(vertex_t),
+        .attrs = {
+            [ATTR_prog_a_pos]    = { .offset = offsetof(vertex_t, pos),
+                                     .format = SG_VERTEXFORMAT_FLOAT3 },
+            [ATTR_prog_a_normal] = { .offset = offsetof(vertex_t, normal),
+                                     .format = SG_VERTEXFORMAT_FLOAT3 },
+        },
+    },
+    .index_type = SG_INDEXTYPE_UINT16,
+    .cull_mode = SG_CULLMODE_BACK,
+    .face_winding = SG_FACEWINDING_CCW,
+    .depth = { .compare = SG_COMPAREFUNC_LESS_EQUAL, .write_enabled = <span class="tok-kw">true</span> },
+    .colors[<span class="tok-num">0</span>] = { .blend = {
+        .enabled = <span class="tok-kw">true</span>,
+        .src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA,
+        .dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+    }},
+});</code></pre></div>
+<p>Two defaults bite people coming from GL. Face winding defaults to <strong>clockwise</strong>, while LearnOpenGL and most modeling tools use counter-clockwise. Depth compare defaults to <strong>always</strong> with writes <strong>off</strong>. Set both explicitly.</p>
+<h2 id="shaders-write-one-file-get-a-header">Shaders: write one file, get a header<a class="anchor" href="#shaders-write-one-file-get-a-header" aria-hidden="true">#</a></h2>
+<p>sokol does not compile GLSL at runtime on every backend. The supported path is <code>sokol-shdc</code>, a shader compiler and code generator. You write annotated Vulkan-style GLSL:</p>
+<div class="code-block"><div class="code-lang">glsl</div><pre class="code"><code>@vs vs
+<span class="tok-kw">layout</span>(<span class="tok-kw">location</span>=<span class="tok-num">0</span>) <span class="tok-kw">in</span> <span class="tok-kw">vec3</span> a_pos;
+<span class="tok-kw">layout</span>(<span class="tok-kw">binding</span>=<span class="tok-num">0</span>, <span class="tok-kw">std140</span>) <span class="tok-kw">uniform</span> vs_params { <span class="tok-kw">mat4</span> mvp; };
+<span class="tok-kw">void</span> main() { <span class="tok-kw">gl_Position</span> = mvp * <span class="tok-kw">vec4</span>(a_pos, <span class="tok-num">1.0</span>); }
+@end
+
+@fs fs
+<span class="tok-kw">out</span> <span class="tok-kw">vec4</span> frag_color;
+<span class="tok-kw">void</span> main() { frag_color = <span class="tok-kw">vec4</span>(<span class="tok-num">1.0</span>); }
+@end
+
+@program triangle vs fs</code></pre></div>
+<p>Then:</p>
+<div class="code-block"><div class="code-lang">bash</div><pre class="code"><code>tools/sokol-shdc -i shader.glsl -o shader.glsl.h \
+    -l glsl430:hlsl5:metal_macos:wgsl -f sokol</code></pre></div>
+<p>The generated header contains the per-backend shader sources, a <code>sg_shader_desc</code> for each backend, the CPU-side uniform structs, and the binding constants:</p>
+<ul><li><code>ATTR_&lt;prog&gt;_&lt;attr&gt;</code> for vertex attribute locations,</li><li><code>UB_&lt;block&gt;</code> for uniform block slots,</li><li><code>VIEW_&lt;uniform&gt;</code> and <code>SMP_&lt;uniform&gt;</code> for texture and sampler bindings,</li><li><code>&lt;prog&gt;_shader_desc(sg_query_backend())</code> to create the shader,</li><li><code>struct &lt;block&gt;_t</code> with exactly the std140 layout.</li></ul>
+<p>Use those constants instead of hard-coded numbers. <code>sg_apply_uniforms(UB_vs_params, ...)</code> cannot drift out of sync with the shader because both come from the same file.</p>
+<p>The Vulkan-style rules matter: separate <code>texture2D</code> and <code>sampler</code> uniforms, explicit <code>layout(binding=N, std140)</code> on uniform blocks, and no combined <code>sampler2D</code> declarations. In exchange, the same shader source produces GLSL, HLSL, Metal, and WGSL.</p>
+<h2 id="immutability-and-uploads">Immutability and uploads<a class="anchor" href="#immutability-and-uploads" aria-hidden="true">#</a></h2>
+<p>The 2026 API made resources immutable by default, which maps better to modern APIs and avoids hidden synchronization.</p>
+<ul><li>Pass data at creation (<code>sg_make_buffer</code>, <code>sg_make_image</code>). That data never changes.</li><li>For data you build once but in pieces, create with <code>.usage.write_unsealed = true</code>, call <code>sg_write_buffer_unsealed()</code> as needed, then <code>sg_seal_buffer()</code>.</li><li>For per-frame data, create with <code>.usage.write_transient = true</code> and call <code>sg_write_buffer_transient()</code>. The data is expected to be consumed in the same frame and does not survive to the next.</li><li>Copies use <code>sg_copy_buffer_to_buffer</code>, <code>sg_copy_buffer_to_image</code>, and <code>sg_copy_image_to_image</code>; staging buffers opt in with <code>.usage.staging_buffer</code>.</li></ul>
+<p>If you are porting a tutorial that calls <code>sg_update_buffer</code>, that function no longer exists. The replacement is a transient write plus a buffer created for that purpose.</p>
+<h2 id="the-util-shelf">The util shelf<a class="anchor" href="#the-util-shelf" aria-hidden="true">#</a></h2>
+<p>The core headers are deliberately small; the optional utilities live in <code>util/</code> in the sokol repo:</p>
+<div class="table-wrap"><table><thead><tr><th>Header</th><th>Use it for</th></tr></thead><tbody><tr><td><code>sokol_glue.h</code></td><td><code>sglue_environment()</code> and <code>sglue_swapchain()</code>, the app-to-gfx bridge.</td></tr><tr><td><code>sokol_log.h</code></td><td><code>slog_func</code>, the logger that makes sokol report errors.</td></tr><tr><td><code>sokol_time.h</code></td><td><code>stm_now</code>, <code>stm_laptime</code>, <code>stm_sec</code> for frame timing.</td></tr><tr><td><code>sokol_gl.h</code></td><td>Immediate-mode drawing with a matrix stack; great for debug geometry.</td></tr><tr><td><code>sokol_debugtext.h</code></td><td>Retro bitmap text overlay (<code>sdtx_printf</code>).</td></tr><tr><td><code>sokol_imgui.h</code></td><td>Dear ImGui backend, including input forwarding.</td></tr><tr><td><code>sokol_gfx_imgui.h</code></td><td>Live inspector for sokol resources and captures.</td></tr><tr><td><code>sokol_shape.h</code></td><td>Generate plane/box/sphere/cylinder/torus meshes and layouts.</td></tr><tr><td><code>sokol_fetch.h</code></td><td>Async file loading on a worker thread.</td></tr><tr><td><code>sokol_audio.h</code></td><td>Push-model audio.</td></tr><tr><td><code>sokol_args.h</code></td><td>Command-line and URL argument parsing.</td></tr><tr><td><code>sokol_framebuffer.h</code></td><td>Lazy offscreen target management.</td></tr><tr><td><code>sokol_letterbox.h</code></td><td>Letterboxed viewport computation.</td></tr></tbody></table></div>
+<p>The examples in this guide use only <code>sokol_app</code>, <code>sokol_gfx</code>, <code>sokol_glue</code>, and <code>sokol_log</code>, plus a small <code>common/</code> math and mesh layer that stands in for the helper classes LearnOpenGL writes.</p>
+<h2 id="debugging">Debugging<a class="anchor" href="#debugging" aria-hidden="true">#</a></h2>
+<p>sokol has no <code>glGetError</code> culture. Instead:</p>
+<ul><li>Always set <code>.logger.func = slog_func</code>. Without a logger, failures are silent.</li><li>The validation layer checks resource usage, binding completeness, attachment formats, and uniform sizes, then panics with a specific message. Read the message; it names the rule.</li><li><code>sg_push_debug_group("Shadow pass")</code> and <code>sg_pop_debug_group()</code> label command ranges for captures.</li><li><code>sokol_gfx_imgui.h</code> gives you a live inspector: every buffer, image, view, pipeline, pass, and draw with its state.</li><li><code>sg_query_features()</code> and <code>sg_query_limits()</code> tell you what the current backend supports, instead of guessing from a GL version string.</li></ul>
+<h2 id="how-to-read-a-sokol-header">How to read a sokol header<a class="anchor" href="#how-to-read-a-sokol-header" aria-hidden="true">#</a></h2>
+<p>Each header is laid out the same way, and the first two thirds are documentation:</p>
+<ol><li><strong>The overview block</strong> at the top explains what the header does, what it deliberately does not do, the step-by-step API flow, and the compile-time options. Read this once per header; it is the tutorial.</li><li><strong>The "how to use" comments</strong> before each struct and enum give defaults, units, and validation rules. Defaults matter: depth compare starts at <code>ALWAYS</code>, face winding at <code>CW</code>, and bindings do not survive a pipeline change.</li><li><strong>The API declarations</strong> are grouped by resource, then by pass and draw calls. The ordering is the intended lifecycle.</li><li><strong>The implementation</strong> sits behind <code>SOKOL_IMPL</code> at the bottom. You rarely need to read it, but when a validation message names a rule, the check is a <code>_SG_VALIDATE</code> near the call, and the comment above it explains the intent.</li></ol>
+<p>The headers are also a design document. <code>sokol_gfx.h</code> argues for immutable resources, explicit passes, and one pipeline per state; <code>sokol_app.h</code> argues for callbacks instead of a main loop you own. Reading those arguments is more useful than memorizing function names, because the same reasoning transfers to Vulkan, Metal, and WebGPU.</p>
+<h2 id="opengl-habit-to-sokol-equivalent">OpenGL habit to sokol equivalent<a class="anchor" href="#opengl-habit-to-sokol-equivalent" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>OpenGL habit</th><th>sokol equivalent</th></tr></thead><tbody><tr><td><code>glGenBuffers</code> / <code>glBindBuffer</code></td><td><code>sg_make_buffer</code> once; bind through <code>sg_bindings</code>.</td></tr><tr><td><code>glVertexAttribPointer</code></td><td>Pipeline <code>.layout.attrs[]</code> with offset and format.</td></tr><tr><td><code>glGenVertexArrays</code></td><td>Pipeline layout; there is no VAO.</td></tr><tr><td><code>glCompileShader</code> at runtime</td><td><code>sokol-shdc</code> offline; <code>sg_make_shader(prog_shader_desc(...))</code>.</td></tr><tr><td><code>glUniform*</code> per variable</td><td>One <code>sg_apply_uniforms</code> per block, exact struct size.</td></tr><tr><td><code>glActiveTexture</code> + <code>glBindTexture</code></td><td><code>sg_bindings.views[]</code> + <code>.samplers[]</code>.</td></tr><tr><td><code>glGenFramebuffers</code></td><td><code>sg_make_view</code> for each attachment; pass takes views.</td></tr><tr><td><code>glEnable</code> / <code>glBlendFunc</code> / <code>glDepthFunc</code></td><td>Fields in <code>sg_pipeline_desc</code>.</td></tr><tr><td><code>glDrawElements</code></td><td><code>sg_draw(base, count, instances)</code>.</td></tr><tr><td><code>glGetError</code></td><td>Logger + validation panic + <code>sokol_gfx_imgui</code>.</td></tr></tbody></table></div>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering describes the pipeline as stages and state, without naming an API. LearnOpenGL shows that state as global switches you flip per draw. sokol's contribution is to make the state an object: the pipeline <em>is</em> the state, so the renderer's intent is visible in one struct and cannot leak between draws. The cost is that you must know the full state up front. The benefit is that a draw call's behavior is reproducible from its pipeline object alone.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>sokol is not "OpenGL with different names". It is an object graph plus immutable state: create images, look at them through views, filter them with samplers, bake render state into pipelines, and submit passes. Once that clicks, the API is about a dozen calls.</p>
+      <div class="prevnext"><a href="19_profiling.html"><span>Previous</span>Profiling and the Optimization Playbook</a><a class="next" href="21_porting.html"><span>Next</span>LearnOpenGL to Sokol, Line by Line</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#one-file-one-backend-one-context">One file, one backend, one context</a><a href="#the-object-graph">The object graph</a><a href="#the-frame">The frame</a><a href="#pipelines-are-the-whole-state">Pipelines are the whole state</a><a href="#shaders-write-one-file-get-a-header">Shaders: write one file, get a header</a><a href="#immutability-and-uploads">Immutability and uploads</a><a href="#the-util-shelf">The util shelf</a><a href="#debugging">Debugging</a><a href="#how-to-read-a-sokol-header">How to read a sokol header</a><a href="#opengl-habit-to-sokol-equivalent">OpenGL habit to sokol equivalent</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

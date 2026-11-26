@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory, Textures, and Compression &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="active" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Performance</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Memory, Textures, and Compression</h1><p class="lede">Budget VRAM in bytes, respect row pitch, mip and compress textures, and stream what will not fit.</p><div class="meta"><span><b>Part</b> Performance</span><span><b>Chapter</b> 18</span><span><b>Sources</b> RTR ch. 6, 16, 23; LO Textures; sokol row pitch and limits</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>VRAM is a budget you can compute on paper, and most projects blow it on render targets and uncompressed textures. Row pitch and alignment decide whether an upload is one copy or a slow path. Mips add a third to every texture and save far more in bandwidth. Compression is the biggest single lever, if you pick the format by content.</p>
+<h2 id="budget-vram-in-bytes-not-in-textures">Budget VRAM in bytes, not in textures<a class="anchor" href="#budget-vram-in-bytes-not-in-textures" aria-hidden="true">#</a></h2>
+<p>Start with the frame targets, because they are non-negotiable and they scale with resolution. A 4K RGBA8 image is 3840 × 2160 × 4 bytes, about 33 MB. Switch to RGBA16F for HDR and it is 66 MB. A depth buffer at D24S8 is another 33 MB, and 4x MSAA multiplies all of it by four.</p>
+<p>A deferred renderer at 4K with a normal target, albedo, roughness, depth, and an HDR lighting target lands near 230 MB before a single texture is loaded. Then count textures. A 2K BC7 texture is 4.2 MB, about 5.6 MB with mips, so a hundred is 560 MB. The same hundred uncompressed would be 16.8 MB each, over 1.6 GB.</p>
+<p>On a discrete GPU, VRAM is separate and you copy over PCIe. RTR gives the numbers: PCIe 3.0 x16 moves about 15.75 GB/s in each direction, PCIe 4 about 31.5 GB/s, while a GTX 1080's own memory runs at 320 GB/s. Uploading a 100 MB texture pack over PCIe costs at least 6 ms of bus time, and you cannot hide all of it.</p>
+<p>On a unified memory architecture, the CPU and GPU share physical memory, so there is no copy, but they also share bandwidth. Tagging a resource as GPU-only still helps, because cross-device access invalidates caches.</p>
+<h2 id="row-pitch-and-alignment-decide-whether-an-upload-is-fast">Row pitch and alignment decide whether an upload is fast<a class="anchor" href="#row-pitch-and-alignment-decide-whether-an-upload-is-fast" aria-hidden="true">#</a></h2>
+<p>A texture row is not always <code>width × bytes_per_pixel</code>. Drivers pad each row to an alignment, commonly 4 or 256 bytes, so that rows land on cache-line boundaries. The padded length is the row pitch, and the image is <code>row_pitch × height</code>, not <code>width × height × bpp</code>.</p>
+<p>Take a 1000-pixel-wide RGBA8 texture: 4000 bytes per row. Aligned to 256 bytes, each row becomes 4096 bytes, so the image is 4.1 MB instead of 4.0 MB. That is only 2.4 percent, but if you compute the buffer size yourself and ignore pitch, the upload reads past the end of your data or shifts every row.</p>
+<p>Compressed formats make this stranger. A row is a row of compression blocks, not pixels, so a BC1 texture 1000 pixels wide has 250 blocks per row. That is 2000 bytes, padded to 2048. RTR's hardware chapter makes the same point from the other side: tiled layouts exist to give the cache contiguous work, and a linear upload has to be converted into them.</p>
+<p>sokol exposes the arithmetic rather than hiding it. <code>sg_query_row_pitch(fmt, width, row_align_bytes)</code> returns the byte pitch for a format and width, and <code>sg_query_surface_pitch</code> does the same for a whole image. For compressed formats, <code>sg_query_pixelformat(fmt).bytes_per_pixel</code> is zero, and the pitch functions are the only correct way to size the data.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx</span></div><div class="callout-body"><p><code>sg_query_pixelformat()</code> also tells you what a format can do: <code>sample</code>, <code>filter</code>, <code>render</code>, <code>blend</code>, <code>msaa</code>, <code>compressed</code>. Check it before assuming a format works as a render target or with linear filtering, because support differs by backend.</p></div></aside>
+<h2 id="mipmaps-cost-a-third-extra-and-sampling-costs-bandwidth">Mipmaps cost a third extra and sampling costs bandwidth<a class="anchor" href="#mipmaps-cost-a-third-extra-and-sampling-costs-bandwidth" aria-hidden="true">#</a></h2>
+<p>Each mip level has a quarter of the pixels of the level below, so the full chain adds 1/3 to the base level: 1 + 1/4 + 1/16 + ... = 4/3. A 4K RGBA8 texture goes from 33 MB to 44 MB. That is the entire cost, and it is almost always worth paying.</p>
+<p>The benefit is bandwidth and cache behavior. A distant surface covering 200 pixels does not need a 4K texture, and sampling one anyway touches many cache lines per pixel for no visible detail. Mips keep the sampling footprint proportional to the pixel footprint.</p>
+<p>The same arithmetic predicts per-frame cost. One fullscreen pass that reads a 4K RGBA16F target and writes another moves 66 MB in and 66 MB out: about 133 MB, or 8 GB/s at 60 Hz. Two such passes move a quarter of a gigabyte before any shading.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL shows the fix: call <code>glGenerateMipmap</code> after upload and set the minification filter to <code>GL_LINEAR_MIPMAP_LINEAR</code>. It also warns that choosing a mipmap filter for magnification is an error.</p></div></aside>
+<p>Two details matter. First, filter in linear space, or mips of an sRGB texture darken as they shrink; RTR recommends building the chain from linear data, then storing the result as sRGB. Second, anisotropic filtering improves grazing angles but costs up to 16 samples per pixel, which is real bandwidth on a bandwidth-bound GPU.</p>
+<p>In sokol you set <code>.num_mipmaps</code> when you create the image and supply every level; the default is 1. There is no <code>glGenerateMipmap</code> to lean on: the chain is explicit, and you can generate it offline with the filter you want.</p>
+<h2 id="compression-choose-the-family-by-content">Compression: choose the family by content<a class="anchor" href="#compression-choose-the-family-by-content" aria-hidden="true">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Family</th><th>Bits/texel</th><th>Block</th><th>Best for</th><th>Watch out</th></tr></thead><tbody><tr><td>BC1</td><td>4</td><td>4×4</td><td>albedo, no alpha</td><td>banding on gradients</td></tr><tr><td>BC3</td><td>8</td><td>4×4</td><td>albedo with alpha</td><td>alpha is interpolated</td></tr><tr><td>BC4</td><td>4</td><td>4×4</td><td>single channel, height</td><td>one channel only</td></tr><tr><td>BC5</td><td>8</td><td>4×4</td><td>two-channel normals</td><td>reconstruct z</td></tr><tr><td>BC6H</td><td>8</td><td>4×4</td><td>HDR environment maps</td><td>no alpha, LDR tools choke</td></tr><tr><td>BC7</td><td>8</td><td>4×4</td><td>high-quality albedo</td><td>8-bit LDR only</td></tr><tr><td>ETC2/EAC</td><td>4 or 8</td><td>4×4</td><td>mobile fallback</td><td>quality below BC7</td></tr><tr><td>ASTC</td><td>0.89 to 8</td><td>4×4 to 12×12</td><td>mobile, flexible sizes</td><td>block size must be chosen per texture</td></tr></tbody></table></div>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>RTR's table is the reference here: BC1 stores two RGB565 colors plus 2-bit indices for a 6:1 ratio against 24-bit RGB, BC7 targets high-quality 8-bit color, and BC6H is the HDR variant. ASTC packs an n×m block into 128 bits, which is why its rate depends on block size.</p></div></aside>
+<p>Normal maps need special handling. A tangent-space normal is unit length and usually has a positive z, so store only x and y and rebuild z:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>nz = sqrt(1 - nx*nx - ny*ny)</code></pre></div>
+<p>BC5 is the natural fit, two BC4 channels, and RTR notes each 4×4 block then defines an 8×8 grid of possible normals in the xy plane. Where BC5 is unavailable, the classic fallback is BC3 with the two components in green and alpha, the channels with the most precision.</p>
+<h2 id="atlas-array-or-stream">Atlas, array, or stream<a class="anchor" href="#atlas-array-or-stream" aria-hidden="true">#</a></h2>
+<p>An atlas packs many small textures into one large one, so one binding covers a whole level. The costs are real: wrapping applies to the atlas as a whole, mips bleed between neighbors, and you need padding. RTR recommends generating each subtexture's mip chain separately before packing.</p>
+<p>A texture array avoids all of that. Every slice has the same dimensions, format, and mip count, and the shader indexes a slice. RTR cites arrays as up to 5x faster than binding each subtexture separately, and sokol models the same idea with <code>.num_slices</code> on the image and a slice range on the view.</p>
+<p>For content that will not fit, stream it. Virtual texturing divides a huge virtual image into tiles, commonly around 64 kB, and keeps only resident tiles in physical memory. RTR's example is a 128k × 128k virtual texture that would need 64 GB if fully resident. A feedback pass records which tiles were sampled, and a page table or indirection texture translates virtual coordinates to physical ones.</p>
+<p>sokol does not expose sparse residency in its API notes, so streaming means your own tile cache: a fixed array image plus transient writes for tiles that became resident this frame.</p>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td>Uploads shift rows or read past the buffer</td><td>row pitch ignored</td><td>size with <code>sg_query_row_pitch</code></td></tr><tr><td>Distant textures shimmer and crawl</td><td>no mips, or nearest minification</td><td>full chain, trilinear</td></tr><tr><td>VRAM exhausted by albedo</td><td>uncompressed RGBA8</td><td>BC7 or ASTC, mips generated once</td></tr><tr><td>Normal maps look faceted</td><td>RGB compression of xyz</td><td>BC5 plus z reconstruction</td></tr><tr><td>Texture bindings dominate the frame</td><td>one texture per draw</td><td>array or atlas, fewer bindings</td></tr></tbody></table></div>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>RTR gives you the accounting. Chapter 6 covers mipmapping, compression, atlases, and arrays; Chapter 16 covers vertex and index compression; Chapter 23 covers buses and caches. Its consistent message is that memory and bandwidth are the same problem viewed twice.</p>
+<p>LearnOpenGL gives you the GL calls: <code>glTexImage2D</code> with an internal format, <code>glGenerateMipmap</code>, filter and wrap parameters, and the warning that a mipmap filter on magnification is an error.</p>
+<p>sokol separates storage from interpretation and makes the layout explicit. An image carries format, dimensions, slices, and mip count; a view selects a mip and slice range; a sampler carries filtering and wrap. The change from GL is that you cannot create an image and let the driver infer a mip chain, and you cannot query a global "max texture size" string. <code>sg_query_limits()</code> gives you <code>max_image_size_2d</code>, <code>max_image_size_array</code>, and <code>max_image_array_layers</code>; <code>sg_query_pixelformat()</code> tells you what the format supports.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Compute the bytes before you author the content, then spend them on mips and compression first. A texture that fits and samples from a small working set beats a sharper one that thrashes memory every frame.</p>
+      <div class="prevnext"><a href="17_batching_culling.html"><span>Previous</span>Batching, Instancing, Culling, and LOD</a><a class="next" href="19_profiling.html"><span>Next</span>Profiling and the Optimization Playbook</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#budget-vram-in-bytes-not-in-textures">Budget VRAM in bytes, not in textures</a><a href="#row-pitch-and-alignment-decide-whether-an-upload-is-fast">Row pitch and alignment decide whether an upload is fast</a><a href="#mipmaps-cost-a-third-extra-and-sampling-costs-bandwidth">Mipmaps cost a third extra and sampling costs bandwidth</a><a href="#compression-choose-the-family-by-content">Compression: choose the family by content</a><a href="#atlas-array-or-stream">Atlas, array, or stream</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

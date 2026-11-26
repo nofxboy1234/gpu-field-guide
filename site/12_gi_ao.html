@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Illumination and Ambient Occlusion &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="active" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">The Frame</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Global Illumination and Ambient Occlusion</h1><p class="lede">Global illumination is mostly occlusion plus bounce; screen-space AO buys believable contact shadows cheaply.</p><div class="meta"><span><b>Part</b> The Frame</span><span><b>Chapter</b> 12</span><span><b>Sources</b> RTR ch. 11; LO SSAO; sokol deferred pass, example 14</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>Direct light is a light and a surface. Indirect light is everything else, and it is most of what makes a room look like a room. A real-time renderer approximates it in two layers: occlusion for local darkening, and baked or probe-based transport for light from elsewhere.</p>
+<h2 id="the-rendering-equation-is-one-sentence-about-borrowed-light">The rendering equation is one sentence about borrowed light<a class="anchor" href="#the-rendering-equation-is-one-sentence-about-borrowed-light" aria-hidden="true">#</a></h2>
+<p>Outgoing radiance from a point equals what the point emits plus what it reflects. The reflected part integrates incoming radiance over the hemisphere, weighted by the BRDF and by <code>n·l</code>. The only new idea compared with the reflectance equation is where incoming radiance comes from: it is outgoing radiance from another point, found by casting a ray.</p>
+<p>That makes the equation recursive. Light leaving one surface is light arriving at the next, and the chain continues until photons are absorbed or leave the scene. Real-Time Rendering summarizes the full sum as paths from a light to the eye, written <code>L(D|S)*E</code>: any number of diffuse or specular bounces. A basic z-buffer renders only <code>L(D|S)E</code>.</p>
+<p>A local shading model pretends the recursion stops after one bounce. It is what GPUs do well, because each primitive is processed and discarded without knowledge of its neighbors. Shadows, reflections, and transparency are global effects precisely because they break that isolation.</p>
+<p>The practical split is by solid angle. Direct light arrives in small, bright cones. Indirect light fills the rest of the hemisphere with moderate radiance. You handle the cones analytically and approximate the rest.</p>
+<h2 id="ambient-occlusion-is-a-visibility-integral">Ambient occlusion is a visibility integral<a class="anchor" href="#ambient-occlusion-is-a-visibility-integral" aria-hidden="true">#</a></h2>
+<p>Assume a constant environment with radiance <code>LA</code>. A Lambertian surface then receives irradiance <code>pi * LA</code>, independent of normal and position, which looks flat. Add a visibility function that is zero when a ray is blocked and one when it is not:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>E(p,n) = LA * integral over hemisphere of v(p,l) * (n·l)+ dl
+kA(p)  = (1/pi) * integral of v(p,l) * (n·l)+ dl</code></pre></div>
+<p><code>kA</code> is ambient occlusion: the cosine-weighted fraction of the hemisphere a point can see. It runs from zero for a fully enclosed point to one for an open one. Convex objects do not occlude themselves, so a sphere alone has <code>kA = 1</code> everywhere. Creases and corners drop below one.</p>
+<p>The cosine weight matters. A point with half its hemisphere blocked but the open half centered on the normal is brighter than a point with the same solid angle open off to one side.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Real-Time Rendering distinguishes occlusion from obscurance. Occlusion uses a binary visibility test with infinite rays, so a closed room has <code>kA = 0</code> on every surface. Obscurance replaces the test with a distance falloff and a maximum distance, which is cheaper, avoids black interiors, and is not physically correct.</p></div></aside>
+<p>The book also notes that occlusion ignores interreflections, so it over-darkens. A cheap correction brightens the factor using surface albedo, <code>kA' = kA / (1 - albedo * (1 - kA))</code>, which fakes one bounce of fill light.</p>
+<p>Two practical rules follow. AO modulates ambient or indirect light only; multiplying direct light by it is wrong and looks dirty. Because it depends on geometry alone, a baked AO map survives a lighting change, unlike a baked lightmap.</p>
+<h2 id="ssao-five-steps-and-a-blur">SSAO: five steps and a blur<a class="anchor" href="#ssao-five-steps-and-a-blur" aria-hidden="true">#</a></h2>
+<p>Screen-space ambient occlusion computes <code>kA</code> from the depth buffer instead of the scene. Crytek's version tested points in a sphere against the z-buffer, which darkens flat surfaces because half the samples sit behind them. LearnOpenGL uses a hemisphere oriented along the normal, which removes that gray look.</p>
+<p>The steps are usually the same:</p>
+<ol><li>Get view-space position and normal per pixel. A deferred G-buffer already has both. A forward renderer can reconstruct position from depth and the inverse projection, which saves a full-precision position target.</li><li>Build a sample kernel once. Draw points in a unit hemisphere with <code>z</code> in <code>[0,1]</code>, normalize, then scale each by a random length. Push samples toward the origin, for example with <code>lerp(0.1, 1.0, t*t)</code> where <code>t</code> is the sample index over the count, so nearby geometry dominates.</li><li>Orient the kernel. Build a TBN from the normal and a per-pixel random rotation vector. A small tiled noise texture supplies the rotation cheaply.</li><li>Test. Project each sample to screen space, read the stored position or depth, and count the sample as occluded when it is closer than the scene surface. Reject samples outside the depth range or off screen.</li><li>Blur. Random rotation turns banding into noise; a depth-aware blur removes the noise without smearing across silhouettes. Half resolution is common because AO is low frequency.</li></ol>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL implements SSAO on top of its deferred renderer. The position buffer is <code>GL_RGBA16F</code> with nearest filtering and clamp-to-edge, the kernel holds 64 samples, and the shader samples the position texture with offsets rotated by a noise vector. It notes that position can be reconstructed from depth to save G-buffer memory.</p></div></aside>
+<p>Artifacts are predictable. Too few samples give banding. A sphere kernel gives flat gray walls. Geometry outside the view contributes no occlusion, so contact shadows fade at screen edges and when the camera moves close. Thin objects such as railings occlude as if solid because the depth buffer stores one surface. And the effect is noisy at low sample counts, which is why production SSAO is usually temporal.</p>
+<h2 id="horizons-and-rays-beat-random-samples">Horizons and rays beat random samples<a class="anchor" href="#horizons-and-rays-beat-random-samples" aria-hidden="true">#</a></h2>
+<p>Horizon-based ambient occlusion (HBAO) treats the depth buffer as a heightfield. For each direction around the pixel it finds the highest angle above the tangent plane, then integrates the unoccluded angle analytically. That produces smoother, more stable gradients than a handful of point samples.</p>
+<p>Ground-truth ambient occlusion (GTAO) uses the same horizon angles but includes the cosine term and formulates the integral around the view vector. Under the heightfield assumption it matches the reference definition, which is why it needs fewer samples for the same quality. Both remain screen-space methods with the same blind spot.</p>
+<p>Screen-space GI reuses the same depth and normal data to gather one bounce of color. It is noisy, needs a denoiser, and changes when the camera reframes a bright wall. Ray-traced AO replaces the heightfield guess with actual scene traversal, so offscreen occluders count. The cost is a BVH and a denoiser, not a full path tracer.</p>
+<h2 id="bake-what-stands-still-probe-what-moves">Bake what stands still, probe what moves<a class="anchor" href="#bake-what-stands-still-probe-what-moves" aria-hidden="true">#</a></h2>
+<p>Baked lightmaps store irradiance in a texture over static geometry. They are cheap at runtime and can include multiple bounces, but they need unique UVs and cannot react to change. A diffuse light probe stores a directional irradiance function at a point, usually in spherical harmonics, and dynamic objects sample the nearest probes. An irradiance volume extends that to a 3D grid, so a moving character picks up light from the room it walks through.</p>
+<p>Real-Time Rendering groups these as precomputed transport and notes the trade: bake more and you lose dynamism, bake less and you pay at runtime. Light propagation volumes inject light into a grid and propagate it, with leaking through walls as the usual complaint.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering gives the derivation and the map: occlusion, obscurance, bent normals, precomputed and dynamic methods, screen-space methods, and the diffuse GI families. LearnOpenGL gives one concrete SSAO: a deferred G-buffer, a 64-sample hemisphere kernel, a rotation noise, and a blur. sokol gives the pass structure that makes it a post-process.</p>
+<p>Example 14 is deferred, so it already renders position and normal into color attachment views. SSAO is one more pipeline and one fullscreen triangle that binds those views and a depth view. In sokol there is no default framebuffer to bind; you either begin a pass with <code>sglue_swapchain()</code> or with explicit attachment views. That is the same choice deferred shading already forced on you.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>An AO pass is a fullscreen triangle</span></div><div class="callout-body"><p>An SSAO pass is <code>sg_begin_pass</code> with a color attachment view for the AO target, then <code>sg_apply_pipeline</code>, <code>sg_apply_bindings</code> with the depth and normal views plus samplers, and <code>sg_draw(0, 3, 1)</code> for the fullscreen triangle. The depth image was created with <code>.usage.depth_stencil_attachment</code>; sampling it needs a texture view, because an attachment view is not a sampled view.</p></div></aside>
+<p>The GL habit of binding a framebuffer and then calling <code>glActiveTexture</code> for each input disappears. Bindings are explicit, and they do not survive a pipeline switch, so re-apply them for the blur pass.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Ambient occlusion is a cosine-weighted visibility fraction, not a shadow. It belongs on indirect light, it is noisy by construction, and the blur matters as much as the sampling.</p>
+      <div class="prevnext"><a href="11_ibl.html"><span>Previous</span>Image-Based Lighting</a><a class="next" href="13_hdr_bloom.html"><span>Next</span>HDR, Tone Mapping, and Bloom</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#the-rendering-equation-is-one-sentence-about-borrowed-light">The rendering equation is one sentence about borrowed light</a><a href="#ambient-occlusion-is-a-visibility-integral">Ambient occlusion is a visibility integral</a><a href="#ssao-five-steps-and-a-blur">SSAO: five steps and a blur</a><a href="#horizons-and-rays-beat-random-samples">Horizons and rays beat random samples</a><a href="#bake-what-stands-still-probe-what-moves">Bake what stands still, probe what moves</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

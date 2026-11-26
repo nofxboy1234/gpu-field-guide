@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The GPU Is a Throughput Machine &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="active" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">Foundations</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>The GPU Is a Throughput Machine</h1><p class="lede">Understand warps, occupancy, divergence, and bandwidth so you can tell which limit your frame is hitting.</p><div class="meta"><span><b>Part</b> Foundations</span><span><b>Chapter</b> 02</span><span><b>Sources</b> RTR ch. 3, 18, 23; LO Advanced Data, Advanced GLSL; sokol_gfx.h</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A GPU is not a fast CPU. It is a machine built to keep thousands of simple threads in flight and to move bytes at high rates. Latency is hidden by switching warps, not by making any single thread fast. Most frames that are not draw-call bound are bandwidth bound, and the arithmetic is easy enough to do on paper before you profile.</p>
+<h2 id="a-gpu-trades-latency-for-throughput">A GPU trades latency for throughput<a class="anchor" href="#a-gpu-trades-latency-for-throughput" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering's Chapter 3 draws the contrast sharply. A CPU spends area on caches, branch predictors, and out-of-order machinery because it must run unpredictable scalar code quickly. A GPU spends area on many shader cores and register files because its work is a stream of similar, independent invocations.</p>
+<p>The GPU's bet is that independence hides latency. A texture fetch can take hundreds or thousands of cycles; rather than stall, the scheduler swaps in another group of threads, with enough per-thread state that the swap costs nothing. Throughput is high and per-thread latency is poor. That trade explains most performance rules that follow.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Chapter 3 calls the GPU a stream processor optimized for throughput, the maximum rate at which data can be processed. It notes that using less area for caches and control means each shader core has higher latency than a CPU core, and that warp switching is the major mechanism that hides it.</p></div></aside>
+<h2 id="warps-hide-latency-until-they-diverge">Warps hide latency until they diverge<a class="anchor" href="#warps-hide-latency-until-they-diverge" aria-hidden="true">#</a></h2>
+<p>Threads that run the same shader are grouped into warps, 32 threads on NVIDIA, or wavefronts, commonly 64 on AMD. A warp executes one instruction across all lanes in lockstep. That is SIMT: single instruction, multiple threads. When the warp hits a memory access, every lane issues its own address and the whole warp waits, so the scheduler switches to another warp.</p>
+<p>Divergence is the tax. If an <code>if</code> splits a warp, the hardware executes both paths and masks off the lanes that did not take each one. A uniform branch is free; a split branch doubles instruction issue for that region. The same applies to loops with per-thread trip counts. Coherent branches matter more than branch count.</p>
+<p>Occupancy is active warps divided by the maximum a multiprocessor supports, limited by registers, shared memory, and fixed-function resources. More active warps mean more chances to swap when one stalls, which is how latency is hidden. Real-Time Rendering works an example: with a 256 KB register file, a 32-wide SIMD, and 27 registers per thread, about 76 warps fit, so occupancy is capped at 1. At 150 registers, about 14 fit, roughly 0.43. The long shader may still win, but it can hide fewer stalls.</p>
+<p>High occupancy is not a goal by itself. A texture-streaming shader may thrash the cache at maximum occupancy, while long independent instruction chains can hide latency at lower occupancy. The question is whether enough warps are ready when an expensive instruction issues.</p>
+<aside class="callout callout-note"><div class="callout-label">NOTE<span>Quads and small triangles</span></div><div class="callout-body"><p>Fragment shaders run on 2 by 2 pixel quads so that derivatives can be computed. A triangle smaller than a quad still shades up to four pixels, and some lanes are masked off. Many tiny triangles waste both rasterizer setup and fragment lanes. Real-Time Rendering treats this as quad overshading.</p></div></aside>
+<h2 id="bandwidth-is-usually-the-wall">Bandwidth is usually the wall<a class="anchor" href="#bandwidth-is-usually-the-wall" aria-hidden="true">#</a></h2>
+<p>Moving bytes is expensive. Every target you write and every texture you sample costs bandwidth. Do the arithmetic before you add a pass.</p>
+<p>A 4K target is 3840 by 2160, or 8,294,400 pixels. RGBA16F is 8 bytes per pixel, so one full write is 66,355,200 bytes, about 66 MB. If a blur or composite reads the target and writes it back, that is about 133 MB per frame, or 7.96 GB/s at 60 frames per second, before depth, texture sampling, or the next pass.</p>
+<p>Add a 32-bit depth buffer: another 4 bytes per pixel, about 33 MB per write. A depth read plus write adds about 66 MB, pushing the frame past 199 MB and nearly 12 GB/s. Multiply by a G-buffer, a shadow pass, or 4x MSAA. A discrete card may have hundreds of gigabytes per second, but every pass competes for that budget.</p>
+<p>Arithmetic intensity is the ratio of operations to bytes moved. A shader that samples one texture and does a few multiplies is a memory stream with math attached, while a compute shader that reuses a tile in shared memory has high intensity. On a bandwidth-limited machine, moving fewer bytes beats executing fewer instructions.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL's Advanced Data page is about feeding the machine efficiently: <code>glBufferSubData</code> for partial updates, <code>glMapBuffer</code> for direct writes, and batching attributes into one buffer instead of many small ones. Its Advanced GLSL page covers the shader-side view of the same hardware, including how uniform data and built-ins behave. Neither page can make a bandwidth-bound pass faster; they reduce CPU overhead and improve locality.</p></div></aside>
+<h2 id="overdraw-and-early-z-decide-what-a-fragment-costs">Overdraw and early-z decide what a fragment costs<a class="anchor" href="#overdraw-and-early-z-decide-what-a-fragment-costs" aria-hidden="true">#</a></h2>
+<p>Overdraw is the number of fragments shaded per pixel. If a wall, a floor, and a character overlap, those pixels are shaded three times unless the hidden fragments are rejected.</p>
+<p>Early-z is that rejection. The GPU tests depth before running the fragment shader and kills fragments that are behind. This is why drawing opaque geometry roughly front to back helps, and why a depth prepass can pay off when shaders are expensive. Early-z generally turns off when a shader writes depth or uses discard, because the final depth is unknown until the shader runs.</p>
+<p>Transparency defeats the optimization. Blended fragments must run the shader and read the destination. Overdraw from particles, foliage, and glass is often the real fill-rate cost, not opaque geometry.</p>
+<h2 id="tiles-and-unified-memory-move-the-bandwidth-around">Tiles and unified memory move the bandwidth around<a class="anchor" href="#tiles-and-unified-memory-move-the-bandwidth-around" aria-hidden="true">#</a></h2>
+<p>Desktop GPUs historically use immediate-mode rendering. Geometry is transformed and rasterized in submission order, and fragments read and write a framebuffer that lives in video memory. Bandwidth to that memory is the constraint.</p>
+<p>Tile-based GPUs, common in mobile, sort triangles into screen tiles after geometry processing. Each tile's framebuffer stays on chip while the tile is shaded, so color and depth traffic happens in fast local memory and the tile is written out once. Real-Time Rendering calls this sort-middle and uses Mali as its example. Some tile GPUs also run a per-tile depth prepass.</p>
+<p>Tiled rendering saves bandwidth and power but buffers geometry per tile and can flush on state changes. Immediate rendering handles arbitrary blending order, but pays for every framebuffer access in VRAM.</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>Immediate</th><th>Tile-based</th></tr></thead><tbody><tr><td>Framebuffer</td><td>In VRAM</td><td>On chip, per tile</td></tr><tr><td>Geometry order</td><td>Submission order</td><td>Sorted into tiles</td></tr><tr><td>Strength</td><td>Arbitrary blend order</td><td>Bandwidth and power</td></tr><tr><td>Weak spot</td><td>Framebuffer bandwidth</td><td>Per-tile buffering, flushes</td></tr></tbody></table></div>
+<p>Memory architecture matters too. Discrete GPUs have their own VRAM and talk to the CPU over PCIe; Real-Time Rendering gives 15.75 GB/s for 16-lane PCIe 3 and 31.51 GB/s for PCIe 4, against 320 GB/s for the GTX 1080's VRAM. Integrated GPUs and consoles use unified memory, where CPU and GPU share DRAM. That removes the PCIe copy but makes both compete for bandwidth.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>sokol_gfx.h</span></div><div class="callout-body"><p>Query the device instead of guessing. <code>sg_query_limits()</code> reports values such as <code>max_image_size_2d</code>, <code>max_image_size_cube</code>, <code>max_vertex_attrs</code>, <code>max_color_attachments</code>, and <code>max_texture_bindings_per_stage</code>. <code>sg_query_features()</code> reports capabilities such as <code>compute</code>, <code>origin_top_left</code>, <code>msaa_texture_bindings</code>, and <code>draw_indirect_base_instance</code>. There is no <code>glGetString</code> culture here, and no extension string parsing.</p></div></aside>
+<p>The limits are runtime values, not compile-time constants. A pipeline that needs eight color attachments may work on one backend and fail on another. If you want portable behavior, set <code>.enforce_portable_limits</code> in <code>sg_desc</code> and design within those bounds. Check <code>sg_query_features().compute</code> before shipping a compute pass; the GL backend does not support compute.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the architecture: SIMD lanes, warps, occupancy, divergence, memory hierarchies, and the tile versus immediate distinction. It also supplies the bottleneck method: change one stage's workload and see whether frame time moves.</p>
+<p>LearnOpenGL supplies the practical buffer and shader habits that keep the CPU from wasting the GPU's time. Its advanced pages are about feeding data efficiently, not about the hardware model itself.</p>
+<p>sokol supplies the queries and the explicit state model. Instead of assuming a texture size or a binding slot count, you ask <code>sg_query_limits()</code>. Instead of relying on a driver to hide a state change, you build a pipeline once and bind it. The machine is the same; the API just makes its limits visible.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>A GPU hides latency with parallelism and runs out of throughput at its memory system. Count the bytes your frame moves before you count the instructions.</p>
+      <div class="prevnext"><a href="01_one_frame.html"><span>Previous</span>One Frame, End to End</a><a class="next" href="03_spaces_transforms.html"><span>Next</span>Spaces and Transforms</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#a-gpu-trades-latency-for-throughput">A GPU trades latency for throughput</a><a href="#warps-hide-latency-until-they-diverge">Warps hide latency until they diverge</a><a href="#bandwidth-is-usually-the-wall">Bandwidth is usually the wall</a><a href="#overdraw-and-early-z-decide-what-a-fragment-costs">Overdraw and early-z decide what a fragment costs</a><a href="#tiles-and-unified-memory-move-the-bandwidth-around">Tiles and unified memory move the bandwidth around</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image-Based Lighting &middot; The Rendering Field Guide</title>
+<meta name="description" content="A distilled, buildable guide to real-time rendering: Real-Time Rendering theory, LearnOpenGL practice, and sokol implementations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d2430'/%3E%3Cpath d='M14 44 L32 14 L50 44 Z' fill='none' stroke='%23f0a04b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem('rfg-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="index.html"><b>The Rendering<br>Field Guide</b><span>RTR &middot; LearnOpenGL &middot; sokol</span></a>
+  <div class="nav-part">Start</div><nav class="nav">
+<a class="" href="index.html"><span class="num">00</span><span>Start Here</span></a>
+</nav>
+<div class="nav-part">Foundations</div><nav class="nav">
+<a class="" href="01_one_frame.html"><span class="num">01</span><span>One Frame, End to End</span></a>
+<a class="" href="02_gpu_throughput.html"><span class="num">02</span><span>The GPU Is a Throughput Machine</span></a>
+<a class="" href="03_spaces_transforms.html"><span class="num">03</span><span>Spaces and Transforms</span></a>
+<a class="" href="04_rasterization_merge.html"><span class="num">04</span><span>Rasterization and the Merge</span></a>
+<a class="" href="05_color_displays.html"><span class="num">05</span><span>Color, Light, and Displays</span></a>
+</nav>
+<div class="nav-part">Shading</div><nav class="nav">
+<a class="" href="06_shading_lights.html"><span class="num">06</span><span>Shading Models and Lights</span></a>
+<a class="" href="07_pbr.html"><span class="num">07</span><span>Physically Based Shading</span></a>
+<a class="" href="08_texturing.html"><span class="num">08</span><span>Texturing</span></a>
+<a class="" href="09_normal_parallax.html"><span class="num">09</span><span>Normals, Bump, and Parallax</span></a>
+<a class="" href="10_shadows.html"><span class="num">10</span><span>Shadows</span></a>
+</nav>
+<div class="nav-part">The Frame</div><nav class="nav">
+<a class="active" href="11_ibl.html"><span class="num">11</span><span>Image-Based Lighting</span></a>
+<a class="" href="12_gi_ao.html"><span class="num">12</span><span>Global Illumination and Ambient Occlusion</span></a>
+<a class="" href="13_hdr_bloom.html"><span class="num">13</span><span>HDR, Tone Mapping, and Bloom</span></a>
+<a class="" href="14_post_processing.html"><span class="num">14</span><span>Post-Processing</span></a>
+<a class="" href="15_antialiasing_transparency.html"><span class="num">15</span><span>Antialiasing and Transparency</span></a>
+</nav>
+<div class="nav-part">Performance</div><nav class="nav">
+<a class="" href="16_deferred_tiled.html"><span class="num">16</span><span>Deferred, Tiled, and Clustered Shading</span></a>
+<a class="" href="17_batching_culling.html"><span class="num">17</span><span>Batching, Instancing, Culling, and LOD</span></a>
+<a class="" href="18_memory_compression.html"><span class="num">18</span><span>Memory, Textures, and Compression</span></a>
+<a class="" href="19_profiling.html"><span class="num">19</span><span>Profiling and the Optimization Playbook</span></a>
+</nav>
+<div class="nav-part">Sokol</div><nav class="nav">
+<a class="" href="20_sokol.html"><span class="num">20</span><span>Sokol in One Sitting</span></a>
+<a class="" href="21_porting.html"><span class="num">21</span><span>LearnOpenGL to Sokol, Line by Line</span></a>
+<a class="" href="22_examples.html"><span class="num">22</span><span>The Examples, Explained</span></a>
+<a class="" href="23_cheatsheet.html"><span class="num">23</span><span>Cheat Sheet, Glossary, What Next</span></a>
+</nav>
+</aside>
+<div class="main">
+  <div class="shell">
+    <article class="article">
+      <div class="topbar">
+        <div class="crumb">The Frame</div>
+        <div class="tools">
+          <button class="tool-btn menu-btn" id="menu-toggle" aria-label="Menu">Menu</button>
+          <button class="tool-btn" data-search aria-label="Search">Search <span style="opacity:.6">/</span></button>
+          <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+      <h1>Image-Based Lighting</h1><p class="lede">The environment is a light: convolve it for diffuse, prefilter it for specular, and place probes.</p><div class="meta"><span><b>Part</b> The Frame</span><span><b>Chapter</b> 11</span><span><b>Sources</b> RTR ch. 10; LO Cubemaps, IBL Diffuse, IBL Specular; sokol cubemap views</span></div><h2 id="the-short-version">The short version<a class="anchor" href="#the-short-version" aria-hidden="true">#</a></h2>
+<p>A punctual light has a direction. An environment has a shape, and that shape is what makes metal look like metal. Image-based lighting turns a captured environment into a few lookup tables, so the runtime cost is a handful of texture fetches instead of an integral. The cost moves to load time.</p>
+<h2 id="an-environment-map-is-a-light-with-a-shape">An environment map is a light with a shape<a class="anchor" href="#an-environment-map-is-a-light-with-a-shape" aria-hidden="true">#</a></h2>
+<p>Real surfaces receive radiance from every direction, not from a few deltas. On an overcast day the sky is the light source, and a scene lit only by a sun looks like the moon: black shadows, no detail on surfaces facing away. Real-Time Rendering opens Chapter 10 with that observation because it explains why ambient terms exist at all.</p>
+<p>Treat the environment as a function of direction, <code>Li(l)</code>, and assume it is infinitely far away. That assumption means one map serves every object, and no object reflects itself. It breaks indoors.</p>
+<p>For a mirror, the integral collapses to one lookup. Compute the reflected view vector:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>r = 2(n·v)n - v
+Lo(v) = F(n, r) * Li(r)</code></pre></div>
+<p>For everything else you need to integrate. Two maps do the work: a specular map stores radiance indexed by the reflection vector, and a diffuse map stores irradiance indexed by the normal. Both need high dynamic range. A sky can be hundreds of times brighter than a wall, and an 8-bit environment map throws that away before you start.</p>
+<h2 id="diffuse-integrate-once-store-the-result">Diffuse: integrate once, store the result<a class="anchor" href="#diffuse-integrate-once-store-the-result" aria-hidden="true">#</a></h2>
+<p>Lambertian outgoing radiance is albedo divided by pi, times irradiance. Irradiance is the cosine-weighted integral of incoming radiance over the hemisphere around the normal. You cannot afford that per pixel, but you can afford it per texel, offline.</p>
+<p>Convolve the environment with a clamped cosine lobe and store the result in a small map. Every texel answers one question: if a surface faced this direction, how much light would it collect? At runtime the shader samples with the normal and multiplies by albedo and the 1/pi factor.</p>
+<p>The convolution has no lobe-clipping approximation, and the result is extremely smooth. A few dozen texels across each face is usually enough, and Real-Time Rendering notes that irradiance can often be generated from a 64×64 reflection map. The blur is the point: high frequencies are gone, so low resolution loses little.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>Real-Time Rendering stresses that an irradiance map needs no lobe clipping and no view-dependent correction: the normal is the only input, so the map is well defined. It also shows the result can be represented with nine spherical harmonic coefficients to about 1% error, or four when the map only holds indirect light.</p></div></aside>
+<p>Nine RGB coefficients are 27 floats per probe, and evaluation is a polynomial in the normal. That is the whole diffuse probe on some engines. The cost is ringing: a clamped cosine has a sharp cutoff, and a truncated basis wiggles around it, which can show up as a bright blob on the shadow side. Window the signal or accept it; for indirect light it is rarely visible.</p>
+<h2 id="specular-split-the-sum-then-prefilter">Specular: split the sum, then prefilter<a class="anchor" href="#specular-split-the-sum-then-prefilter" aria-hidden="true">#</a></h2>
+<p>The specular integral depends on roughness, the normal, and the view direction. Storing a map for every combination is hopeless. The split-sum approximation, derived independently by Karis, Lazarov, and Gotanda, factors it into two precomputable pieces:</p>
+<div class="code-block"><div class="code-lang">text</div><pre class="code"><code>integral ≈ ( integral of D(r) * Li(l) * (n·l) dl )
+         * ( integral of f_spec(l, v) * (n·l) dl )</code></pre></div>
+<p>The first factor is the environment convolved with a specular lobe and stored in a cubemap. The second is the BRDF integrated against a white environment, stored in a small 2D texture indexed by <code>N·V</code> and roughness. At runtime you multiply them and add Fresnel through the LUT's scale and bias.</p>
+<p>The prefilter is where roughness becomes mip level. For each mip, convolve the environment with a wider lobe and store the result. Mip 0 is the mirror; the last mip is nearly uniform. Trilinear filtering then interpolates between two roughness levels for free.</p>
+<aside class="callout callout-theory"><div class="callout-label">THEORY<span>Real-Time Rendering</span></div><div class="callout-body"><p>The book is precise about why this is called split-sum but is not two disjoint integrals: the lobe and the cosine term appear on both sides. It is exact for a constant environment and holds up well for low-frequency ones. The main error comes from forcing the lobe to be radially symmetric about the reflection vector, which loses grazing-angle and horizon clipping.</p></div></aside>
+<p>Prefiltering by brute force wastes samples, because most directions have almost no lobe weight. Importance sampling fixes that: draw half vectors from the GGX distribution, reflect them about the normal to get light directions, and weight each sample by <code>N·L</code>. Directions cluster where the lobe is large, so a few hundred samples converge.</p>
+<aside class="callout callout-practice"><div class="callout-label">PRACTICE<span>LearnOpenGL</span></div><div class="callout-body"><p>LearnOpenGL builds exactly this pipeline: load an HDR equirectangular map with <code>stbi_loadf</code>, upload it as <code>GL_RGB16F</code>, render it into a 512×512 cubemap through six 90-degree views, then convolve a 128×128 prefiltered map with five mip levels. It sets <code>N = R = V</code> during prefiltering and stores the BRDF result in a 2D LUT of scale and bias.</p></div></aside>
+<p>The <code>N = R = V</code> shortcut is the compromise that makes it tractable, and why grazing reflections look wrong. The prefilter no longer knows the view direction, so it cannot sharpen the lobe at glancing angles or clip it at the horizon. Lagarde's trick, biasing the lookup direction from the reflection vector toward the normal as roughness rises, hides part of the error.</p>
+<p>Roughness to mip is not a linear mapping in general. Use the mip count you actually generated, and compute the level from perceptual roughness with the same curve you used to prefilter, or reflections will look sharper or blurrier than the material says.</p>
+<h2 id="projection-and-probe-placement-decide-what-you-see">Projection and probe placement decide what you see<a class="anchor" href="#projection-and-probe-placement-decide-what-you-see" aria-hidden="true">#</a></h2>
+<p>An equirectangular map is one image: longitude and latitude, sampled with <code>atan</code> and <code>asin</code>. It is easy to capture and easy to store, but it oversamples the poles and costs transcendental functions per lookup. A cubemap is six square faces sampled by a direction vector, with roughly uniform texel density and hardware filtering across face edges. Convert once at load, then sample the cubemap.</p>
+<p>Real-Time Rendering lands on cube maps as the practical default: six textures, no wasted space, direct vector indexing. The one thing to remember is that a cubemap lookup does not need a normalized vector. The hardware picks the face from the largest component.</p>
+<p>A single environment map lies about position. A reflection probe fixes that by capturing at a point, then using that probe for objects nearby. With several probes you blend by distance or by a bounding volume, and you accept parallax error because the map has no depth. Box-projected probes reduce the error on flat walls; screen-space reflections fix it where the depth buffer has the answer.</p>
+<h2 id="how-the-three-sources-fit">How the three sources fit<a class="anchor" href="#how-the-three-sources-fit" aria-hidden="true">#</a></h2>
+<p>Real-Time Rendering supplies the model: radiance versus irradiance, why the cosine convolution is exact, why the split integral works and where it fails, and how spherical harmonics compress diffuse light. LearnOpenGL supplies the recipe: HDR loading, the six-view capture, the importance-sampled prefilter, the mip chain, and the BRDF LUT. sokol supplies the object model that replaces GL's global texture targets.</p>
+<p>In sokol there is no <code>GL_TEXTURE_CUBE_MAP</code> to bind and no <code>glFramebufferTexture2D</code> to attach one face. A cubemap is one image:</p>
+<div class="code-block"><div class="code-lang">c</div><pre class="code"><code><span class="tok-typ">sg_image</span> env = sg_make_image(&amp;(sg_image_desc){
+    .type = SG_IMAGETYPE_CUBE,
+    .width = <span class="tok-num">512</span>, .height = <span class="tok-num">512</span>,
+    .num_slices = <span class="tok-num">6</span>,
+    .num_mipmaps = <span class="tok-num">1</span>,
+    .pixel_format = SG_PIXELFORMAT_RGBA16F,
+    .data = SG_RANGE(face_data),   <span class="tok-com">// tightly packed, faces in +X -X +Y -Y +Z -Z order</span>
+});</code></pre></div>
+<p>Face order is fixed: +X, -X, +Y, -Y, +Z, -Z. A prefilter target sets <code>.num_mipmaps</code> to the roughness levels, enables color-attachment usage, and passes no data, because you render each face and mip. Sampling needs a mip-spanning view plus a sampler that owns wrapping and filtering. Rendering into a face needs a different view, with one <code>mip_level</code> and <code>slice</code>, as a color attachment.</p>
+<aside class="callout callout-sokol"><div class="callout-label">SOKOL<span>Cubemaps are one image</span></div><div class="callout-body"><p>Faces are slices, not separate images, but a sampling view covers all six: <code>.texture = { .image = env, .mip_levels = {0, 6}, .slices = {0, 1} }</code>. Slice count stays one: the cube is not an array. An attachment view instead picks a face with <code>.color_attachment = { .image = env, .mip_level = m, .slice = face }</code>, so prefiltering is six passes per mip level.</p></div></aside>
+<p>Example 09 uses a cubemap for the skybox and strips translation from the view matrix so the environment stays at infinity. Example 15 uses two probes, one irradiance and one prefiltered, and combines them with the split-sum result. Neither needs a special texture type in the shader beyond a cube sampler.</p>
+<h2 id="if-you-remember-one-thing">If you remember one thing<a class="anchor" href="#if-you-remember-one-thing" aria-hidden="true">#</a></h2>
+<p>Diffuse IBL is one wide convolution sampled by the normal; specular IBL is a roughness-indexed mip chain sampled by the reflection vector, multiplied by a BRDF lookup. Everything else is bookkeeping about where the probe is.</p>
+      <div class="prevnext"><a href="10_shadows.html"><span>Previous</span>Shadows</a><a class="next" href="12_gi_ao.html"><span>Next</span>Global Illumination and Ambient Occlusion</a></div>
+      <div class="footer">Built from the pinned sokol headers, the LearnOpenGL text, and <i>Real-Time Rendering</i> 4th ed. Examples compiled by <code>build.py</code>.</div>
+    </article>
+    <nav class="toc"><div class="toc-title">On this page</div><a href="#the-short-version">The short version</a><a href="#an-environment-map-is-a-light-with-a-shape">An environment map is a light with a shape</a><a href="#diffuse-integrate-once-store-the-result">Diffuse: integrate once, store the result</a><a href="#specular-split-the-sum-then-prefilter">Specular: split the sum, then prefilter</a><a href="#projection-and-probe-placement-decide-what-you-see">Projection and probe placement decide what you see</a><a href="#how-the-three-sources-fit">How the three sources fit</a><a href="#if-you-remember-one-thing">If you remember one thing</a></nav>
+  </div>
+</div>
+</div>
+
+<div class="search-overlay" id="search-overlay">
+  <div class="search-box">
+    <input id="search-input" type="search" placeholder="Search the guide..." autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<script src="assets/search.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
